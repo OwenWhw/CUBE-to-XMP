@@ -1,0 +1,289 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+from conversion_service import ConversionService
+from photo_grader import (
+    BORDER_STYLES,
+    DEFAULT_PARAMS,
+    analyze_photo_auto_grade,
+    encode_lut_rgba8,
+    export_batch_photos,
+    extract_exif_meta,
+    grade_image,
+    normalize_params,
+)
+from web_studio import ROOT, StudioBridge
+
+
+class FakeWindow:
+    def __init__(self, *choices):
+        self.choices = iter(choices)
+
+    def create_file_dialog(self, *args, **kwargs):
+        return next(self.choices)
+
+
+class PhotoGraderTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.tmp = Path(folder.name)
+        self.service = ConversionService()
+        self.mono = self.service.load_lut(ROOT / "built_in_luts" / "Fuji_Monochrome.cube")
+
+    def test_neutral_without_lut_preserves_image(self):
+        img = Image.new("RGB", (32, 24), (80, 140, 210))
+        out = grade_image(img, DEFAULT_PARAMS, document=None)
+        self.assertIsNone(ImageChops.difference(img, out).getbbox())
+
+    def test_lut_strength_blends_smoothly(self):
+        img = Image.new("RGB", (8, 8), (220, 60, 40))
+        full = grade_image(img, {"strength": 1.0}, document=self.mono)
+        half = grade_image(img, {"strength": 0.5}, document=self.mono)
+        zero = grade_image(img, {"strength": 0.0}, document=self.mono)
+        self.assertIsNone(ImageChops.difference(img, zero).getbbox())
+        # Full monochrome should collapse RGB channels
+        r_f, g_f, b_f = full.getpixel((0, 0))
+        self.assertLessEqual(max(r_f, g_f, b_f) - min(r_f, g_f, b_f), 2)
+        # Half strength should sit halfway between original and full
+        r_h, _, _ = half.getpixel((0, 0))
+        self.assertTrue(min(220, r_f) < r_h < max(220, r_f))
+
+    def test_exposure_contrast_vignette_grain_apply_cleanly(self):
+        img = Image.new("RGB", (64, 64), (110, 110, 110))
+        brighter = grade_image(img, {"exposure": 1.2, "strength": 0.0})
+        self.assertGreater(brighter.getpixel((32, 32))[0], 150)
+        vig = grade_image(img, {"vignette": 1.0, "strength": 0.0})
+        # Center must be brighter than corner with vignette
+        self.assertGreater(vig.getpixel((32, 32))[0], vig.getpixel((0, 0))[0] + 20)
+        grainy = grade_image(img, {"grain": 0.8, "strength": 0.0})
+        self.assertIsNotNone(ImageChops.difference(img, grainy).getbbox())
+
+    def test_whites_blacks_vibrance_sharpen_and_film_borders(self):
+        img = Image.new("RGB", (240, 160), (160, 120, 100))
+        meta = {"camera": "FUJIFILM X-T5", "specs": "35mm  f/2  1/250s  ISO 400", "lutName": "Classic Negative"}
+        for style in BORDER_STYLES:
+            with self.subTest(border=style):
+                out = grade_image(img, {
+                    "border": style, "borderScale": 1.3, "borderRadius": 0.3,
+                    "frameBg": "auto", "customCamera": "LEICA Q3", "customSpecs": "28mm f/1.7 1/500s ISO 100",
+                    "customCaption": "PORTRA 400", "strength": 0.0, "vibrance": 0.3, "sharpen": 0.3
+                }, meta=meta)
+                if style in ("none", "date_stamp"):
+                    self.assertEqual(out.size, (240, 160))
+                elif style == "cinema":
+                    self.assertEqual(out.width, 240)
+                    self.assertGreater(out.height, 160)
+                else:
+                    self.assertGreater(out.width, 240)
+                    self.assertGreater(out.height, 160)
+
+    def test_auto_grade_analyzes_dark_cool_and_flat_photos(self):
+        dark = Image.new("RGB", (120, 90), (40, 48, 72))  # underexposed + cool blue cast + flat
+        result = analyze_photo_auto_grade(dark)
+        p = result["params"]
+        self.assertGreater(p["exposure"], 0.2)
+        self.assertGreater(p["temp"], 0.05)
+        self.assertGreater(p["contrast"], 0.1)
+        self.assertIn("brighten", result["tags"])
+
+        photo_path = self.tmp / "dark.jpg"
+        dark.save(photo_path)
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        # Before importing any photo, auto_grade returns clean error
+        self.assertFalse(bridge.auto_grade()["ok"])
+        bridge._window = FakeWindow((str(photo_path),))
+        bridge.import_photos(True)
+        bridge_res = bridge.auto_grade()
+        self.assertTrue(bridge_res["ok"], bridge_res)
+        self.assertIn("params", bridge_res["data"])
+        self.assertTrue(len(bridge_res["data"]["tags"]) >= 1)
+
+        # Moody night indoor scene with bright warm desk lamp: must NOT blow highlights or wash out shadows
+        moody = Image.new("RGB", (160, 120), (22, 20, 18))
+        for y in range(25, 55):
+            for x in range(110, 150):
+                moody.putpixel((x, y), (252, 224, 170))
+        moody_res = analyze_photo_auto_grade(moody)
+        mp = moody_res["params"]
+        self.assertLessEqual(mp["exposure"], 0.25)
+        self.assertLessEqual(mp["highlights"], -0.15)
+        self.assertLessEqual(mp["shadows"], 0.28)
+        self.assertLessEqual(mp["blacks"], -0.05)
+        self.assertGreaterEqual(mp["temp"], -0.08)
+
+    def test_exif_extraction_gracefully_handles_no_exif_and_real_exif(self):
+        plain = self.tmp / "plain.png"
+        Image.new("RGB", (40, 30), (120, 120, 120)).save(plain)
+        self.assertEqual(extract_exif_meta(plain)["camera"], "")
+
+        with_exif = self.tmp / "with_exif.jpg"
+        img = Image.new("RGB", (40, 30), (120, 120, 120))
+        exif = img.getexif()
+        exif[271] = "FUJIFILM"
+        exif[272] = "X-T5"
+        img.save(with_exif, format="JPEG", exif=exif)
+        parsed = extract_exif_meta(with_exif)
+        self.assertEqual(parsed["camera"], "FUJIFILM X-T5")
+
+        # Also verify XMP fallback extraction when EXIF IFD0 Make/Model is absent
+        from photo_grader import _extract_xmp_tags, create_lut_swatch_card
+        xmp_sample = b'<rdf:Description tiff:Make="RICOH" tiff:Model="GR IIIx" aux:Lens="18.3mm f/2.8"/>'
+        tags = _extract_xmp_tags(xmp_sample)
+        self.assertEqual(tags["make"], "RICOH")
+        self.assertEqual(tags["model"], "GR IIIx")
+        self.assertEqual(tags["lens"], "18.3mm f/2.8")
+
+        swatch = create_lut_swatch_card(750, 500)
+        self.assertEqual(swatch.size, (750, 500))
+        self.assertEqual(swatch.mode, "RGB")
+
+    def test_crop_rotate_and_dropped_mixed_import(self):
+        img = Image.new("RGB", (240, 160), (140, 110, 90))
+        rot90 = grade_image(img, {"rotate": 90})
+        self.assertEqual(rot90.size, (160, 240))
+        sq = grade_image(img, {"rotate": 90, "cropAspect": "1:1"})
+        self.assertEqual(sq.size, (160, 160))
+        wide = grade_image(img, {"cropAspect": "16:9"})
+        self.assertEqual(wide.width, 240)
+        self.assertEqual(wide.height, 135)
+
+        photo_path = self.tmp / "drop_shot.jpg"
+        img.save(photo_path)
+        lut_path = self.tmp / "drop_look.xmp"
+        self.service.export(self.mono, lut_path, 16)
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        res = bridge.import_dropped_paths([str(photo_path), str(lut_path)])
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(res["data"]["addedCount"], 1)
+        self.assertEqual(res["data"]["lutsAdded"], 1)
+        self.assertEqual(len(res["data"]["photos"]), 1)
+
+    def test_split_tone_halation_aberration_flip_recipes_prefs_and_batch_convert(self):
+        img = Image.new("RGB", (180, 120), (40, 40, 40))
+        for y in range(20, 60):
+            for x in range(10, 50):
+                img.putpixel((x, y), (245, 240, 230))
+        fx = grade_image(img, {
+            "splitHiHue": 42, "splitHiSat": 0.6,
+            "splitShHue": 205, "splitShSat": 0.5,
+            "halation": 0.7, "aberration": 0.6,
+            "flipH": True,
+        })
+        self.assertEqual(fx.size, (180, 120))
+        # Bright square flipped from left (x=10..50) to right (x=130..170)
+        self.assertGreater(fx.getpixel((150, 40))[0], 180)
+
+        # Export max_edge + strip EXIF
+        src = self.tmp / "big_exif.jpg"
+        big = Image.new("RGB", (1200, 800), (120, 100, 80))
+        ex = big.getexif()
+        ex[271] = "FUJIFILM"
+        ex[272] = "X-T5"
+        big.save(src, format="JPEG", exif=ex)
+        out_strip = self.tmp / "stripped.jpg"
+        from photo_grader import export_graded_photo
+        res = export_graded_photo(src, out_strip, {}, max_edge=600, keep_exif=False)
+        self.assertEqual((res.width, res.height), (600, 400))
+        self.assertEqual(extract_exif_meta(out_strip)["camera"], "")
+
+        # Bridge preferences, recipes, clear_lut, and batch CUBE -> XMP convert
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        p_res = bridge.update_preferences({"exportQuality": 88, "exportMaxEdge": 2048, "keepExif": False, "defaultSignature": "HaoWen"})
+        self.assertTrue(p_res["ok"], p_res)
+        self.assertEqual(StudioBridge(ROOT, self.tmp / "library").state()["data"]["preferences"]["defaultSignature"], "HaoWen")
+
+        r_save = bridge.save_recipe("Night Film", "", {"exposure": 0.2, "halation": 0.5, "border": "cinema"})
+        self.assertTrue(r_save["ok"] and len(r_save["data"]) == 1)
+        rid = r_save["data"][0]["id"]
+        r_del = bridge.delete_recipe(rid)
+        self.assertTrue(r_del["ok"] and len(r_del["data"]) == 0)
+
+        clr = bridge.clear_lut()
+        self.assertTrue(clr["ok"] and clr["data"]["selected"] is None)
+
+        out_luts = self.tmp / "batch_luts"
+        c1 = ROOT / "built_in_luts" / "Fuji_Astia_Soft.cube"
+        c2 = ROOT / "built_in_luts" / "Fuji_Velvia_Vivid.cube"
+        bridge._window = FakeWindow((str(c1), str(c2)), (str(out_luts),))
+        conv = bridge.batch_convert_luts(16, "Profiles", "Batch")
+        self.assertTrue(conv["ok"], conv)
+        self.assertEqual(conv["data"]["count"], 2)
+        self.assertEqual(len(list(out_luts.glob("*.xmp"))), 2)
+
+    def test_hsl_selective_color_and_bake_recipe_to_xmp_and_cube(self):
+        # Pure orange (skin-like) brightens with hslOrangeL while neutral gray stays untouched
+        orange = Image.new("RGB", (32, 32), (220, 130, 60))
+        gray = Image.new("RGB", (32, 32), (128, 128, 128))
+        o_lifted = grade_image(orange, {"hslOrangeL": 0.8})
+        g_lifted = grade_image(gray, {"hslOrangeL": 0.8})
+        self.assertGreater(o_lifted.getpixel((16, 16))[0], orange.getpixel((16, 16))[0] + 10)
+        self.assertLessEqual(abs(g_lifted.getpixel((16, 16))[0] - 128), 2)
+
+        # Bake grading + LUT into brand-new .XMP and .CUBE files and verify both load back cleanly
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        out_xmp = self.tmp / "baked_look.xmp"
+        out_cube = self.tmp / "baked_look.cube"
+        bridge._window = FakeWindow((str(out_xmp),), (str(out_cube),))
+        res_xmp = bridge.export_recipe_lut({"exposure": 0.2, "hslBlueL": -0.4, "fade": 0.2}, "xmp", 17)
+        self.assertTrue(res_xmp["ok"], res_xmp)
+        self.assertEqual(self.service.load_lut(out_xmp).size, 17)
+
+        res_cube = bridge.export_recipe_lut({"exposure": 0.2, "hslBlueL": -0.4, "fade": 0.2}, "cube", 17)
+        self.assertTrue(res_cube["ok"], res_cube)
+        self.assertEqual(self.service.load_lut(out_cube).size, 17)
+
+    def test_centered_window_rect_fits_screen(self):
+        from window_chrome import get_centered_window_rect
+        x, y, w, h = get_centered_window_rect(1440, 860)
+        self.assertGreaterEqual(w, 960)
+        self.assertGreaterEqual(h, 640)
+        if x is not None:
+            self.assertGreaterEqual(x, 0)
+            self.assertGreaterEqual(y, 0)
+
+    def test_encode_lut_rgba8_matches_dimensions(self):
+        size, raw = encode_lut_rgba8(self.mono)
+        self.assertEqual(size, self.mono.size)
+        self.assertEqual(len(raw), size ** 3 * 4)
+        self.assertEqual(raw[3], 255)
+
+    def test_batch_import_and_full_res_batch_export_via_bridge(self):
+        p1 = self.tmp / "portrait_one.png"
+        p2 = self.tmp / "landscape_two.jpg"
+        Image.new("RGB", (600, 900), (180, 90, 60)).save(p1)
+        Image.new("RGB", (1000, 650), (50, 120, 200)).save(p2)
+        out_dir = self.tmp / "exported"
+
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        bridge._window = FakeWindow((str(p1), str(p2)), (str(out_dir),))
+
+        imported = bridge.import_photos(True)
+        self.assertTrue(imported["ok"], imported)
+        self.assertEqual(imported["data"]["addedCount"], 2)
+        photos = imported["data"]["photos"]
+        self.assertEqual(len(photos), 2)
+
+        # Export batch with distinct recipes per photo
+        recipes = [
+            {"photoId": photos[0]["id"], "lutId": "builtin:Fuji_Monochrome.cube",
+             "params": normalize_params({"strength": 1.0, "exposure": 0.3})},
+            {"photoId": photos[1]["id"], "lutId": "builtin:Fuji_Velvia_Vivid.cube",
+             "params": normalize_params({"strength": 0.8, "contrast": 0.25, "vignette": 0.4})},
+        ]
+        exported = bridge.export_batch(recipes, fmt="jpg", quality=92)
+        self.assertTrue(exported["ok"], exported)
+        self.assertEqual(exported["data"]["count"], 2)
+        files = [Path(f) for f in exported["data"]["files"]]
+        self.assertTrue(all(f.is_file() for f in files))
+        # Verify full original dimensions were preserved (portrait & landscape!)
+        with Image.open(files[0]) as im0, Image.open(files[1]) as im1:
+            self.assertEqual(im0.size, (600, 900))
+            self.assertEqual(im1.size, (1000, 650))
+
+
+if __name__ == "__main__":
+    unittest.main()

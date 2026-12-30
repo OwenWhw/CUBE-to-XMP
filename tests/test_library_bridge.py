@@ -78,7 +78,8 @@ class LibraryBridgeTests(unittest.TestCase):
             with Image.open(BytesIO(base64.b64decode(uri.split(",", 1)[1]))) as image:
                 return image.size
 
-        self.assertGreaterEqual(dimensions(first["original"])[0], 1500)
+        self.assertEqual(first["photos"], [])
+        self.assertEqual(first["original"], "")
         self.assertGreaterEqual(dimensions(first["items"][0]["thumbnail"])[0], 700)
         old_thumbnail = first["items"][0]["thumbnail"]
         photo_path = self.tmp / "new-photo.png"
@@ -102,6 +103,35 @@ class LibraryBridgeTests(unittest.TestCase):
         ET.register_namespace("camera", "http://ns.adobe.com/camera-raw-settings/1.0/")
         tree.write(out, encoding="utf-8", xml_declaration=True)
         self.assertEqual(self.service.load_lut(out).size, 16)
+
+
+    def test_edit_metadata_custom_pins_and_light_select(self):
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        initial = bridge.state()["data"]
+        first_id = initial["items"][0]["id"]
+        second_id = initial["items"][1]["id"]
+        self.assertEqual(len(initial["pins"]), 6)
+
+        updated = bridge.update_item(first_id, "My Astia", "Custom portrait note")
+        self.assertTrue(updated["ok"], updated)
+        reloaded = LutLibrary(ROOT, self.tmp / "library")
+        self.assertEqual(reloaded.get(first_id).name, "My Astia")
+        self.assertEqual(reloaded.get(first_id).note, "Custom portrait note")
+
+        pinned = bridge.set_pins([second_id, first_id])
+        self.assertTrue(pinned["ok"], pinned)
+        self.assertEqual(LutLibrary(ROOT, self.tmp / "library").pins(), [second_id, first_id])
+
+        light = bridge.select(first_id, light=True)
+        self.assertTrue(light["ok"], light)
+        self.assertEqual(light["data"]["selected"], first_id)
+        self.assertEqual(light["data"]["document"]["displayName"], "My Astia")
+        self.assertNotIn("items", light["data"])
+        self.assertNotIn("original", light["data"])
+
+        restored = bridge.reset_pins()
+        self.assertTrue(restored["ok"], restored)
+        self.assertEqual(len(restored["data"]["pins"]), 6)
 
 
 if __name__ == "__main__":

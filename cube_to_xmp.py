@@ -20,4 +20,4 @@ if __name__ == "__main__":
     if "--self-test" in sys.argv:
         self_test()
     else:
-        main()
+        main(dev="--dev" in sys.argv)

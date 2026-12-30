@@ -18,7 +18,8 @@ def build_executable():
     for source, destination in [("built_in_luts", "built_in_luts"), ("assets", "assets"),
                                 ("frontend", "frontend"), ("fonts", "fonts"),
                                 ("icon.ico", "."), ("icon.png", ".")]:
-        command.extend(["--add-data", str(ROOT / source) + os.pathsep + destination])
+        if (ROOT / source).exists():
+            command.extend(["--add-data", str(ROOT / source) + os.pathsep + destination])
     command.append(str(ROOT / "cube_to_xmp.py"))
     subprocess.run(command, cwd=ROOT, check=True)
     executable = (ROOT / "dist" / (NAME + ".app") / "Contents" / "MacOS" / NAME

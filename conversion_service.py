@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import tempfile
+from threading import RLock
 import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageFilter, ImageOps
@@ -55,6 +56,11 @@ class ConversionService:
     """The frontend calls these real operations; no HTTP server is necessary."""
     sizes = (16, 17, 25, 32, 33, 64, 65)
 
+    def __init__(self):
+        self._cache_lock = RLock()
+        self._doc_cache = {}
+        self._lut_filter_cache = {}
+
     def load_lut(self, path):
         path = Path(path).resolve()
         suffix = path.suffix.lower()
@@ -62,8 +68,14 @@ class ConversionService:
             raise ConversionError("请选择 .cube 或包含 RGBTable 的 .xmp 文件。")
         if not path.is_file():
             raise ConversionError("文件不存在，请重新选择。")
-        if path.stat().st_size > 100 * 1024 * 1024:
+        stat = path.stat()
+        if stat.st_size > 100 * 1024 * 1024:
             raise ConversionError("LUT 文件过大（上限 100 MB）。")
+        cache_key = (str(path), stat.st_mtime_ns, stat.st_size)
+        with self._cache_lock:
+            cached = self._doc_cache.get(cache_key)
+        if cached is not None:
+            return cached
         if suffix == ".cube":
             # The current codec supports normalized 3D LUTs. Reject unsupported
             # domains explicitly rather than silently applying incorrect colors.
@@ -85,7 +97,12 @@ class ConversionService:
             raise ConversionError(f"LUT 数据不完整：需要 {size**3} 个采样点，实际 {len(samples)} 个。")
         if not all(math.isfinite(v) for rgb in samples for v in rgb):
             raise ConversionError("LUT 包含无效数值。")
-        return LutDocument(path, title, size, tuple(samples), suffix[1:].upper())
+        document = LutDocument(path, title, size, tuple(samples), suffix[1:].upper())
+        with self._cache_lock:
+            if len(self._doc_cache) >= 64:
+                self._doc_cache.pop(next(iter(self._doc_cache)))
+            self._doc_cache[cache_key] = document
+        return document
 
     def load_photo(self, path):
         with Image.open(path) as source:
@@ -96,8 +113,17 @@ class ConversionService:
     def preview(self, photo, document):
         if document is None:
             return photo.copy()
-        lut = ImageFilter.Color3DLUT(document.size, document.samples, channels=3)
-        return photo.convert("RGB").filter(lut)
+        filter_key = (id(document), document.size)
+        with self._cache_lock:
+            lut = self._lut_filter_cache.get(filter_key)
+        if lut is None:
+            lut = ImageFilter.Color3DLUT(document.size, document.samples, channels=3)
+            with self._cache_lock:
+                if len(self._lut_filter_cache) >= 64:
+                    self._lut_filter_cache.pop(next(iter(self._lut_filter_cache)))
+                self._lut_filter_cache[filter_key] = lut
+        rgb = photo if photo.mode == "RGB" else photo.convert("RGB")
+        return rgb.filter(lut)
 
     def export(self, document, path, size, group="Profiles", description=""):
         size = int(size)

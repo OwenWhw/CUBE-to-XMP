@@ -105,19 +105,36 @@ def install_webview_resize_frame(window):
                         0x0001 | 0x0002 | 0x0004 | 0x0020)
 
 
+class _DwmMargins(ctypes.Structure):
+    _fields_ = [
+        ("cxLeftWidth", ctypes.c_int),
+        ("cxRightWidth", ctypes.c_int),
+        ("cyTopHeight", ctypes.c_int),
+        ("cyBottomHeight", ctypes.c_int),
+    ]
+
+
 def color_webview_frame(window, theme="light"):
     """Blend the retained Windows resize frame into the HTML title bar."""
     if sys.platform != "win32":
         return
     hwnd = wintypes.HWND(window.native.Handle.ToInt64())
-    dwm = ctypes.WinDLL("dwmapi", use_last_error=True)
+    dwm = ctypes.windll.dwmapi
     dwm.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD,
                                          ctypes.c_void_p, wintypes.DWORD]
     dwm.DwmSetWindowAttribute.restype = ctypes.c_long
-    # Windows 11: suppress the one-pixel outline, and color the residual
-    # non-client strip to match the custom title bar. Older Windows ignore it.
-    border = ctypes.c_uint32(0xFFFFFFFE)
-    caption = ctypes.c_uint32(0x00222224 if theme == "dark" else 0x00F6F8F8)
+    # Windows 11: use DWMWCP_ROUND + subtle theme-matched hairline border +
+    # 1px extended DWM frame so top-left/top-right rounded corners anti-alias
+    # smoothly with zero stepped notch (DWMWA_COLOR_NONE causes corner notches).
+    corner_round = ctypes.c_uint32(2)  # DWMWCP_ROUND
+    dwm.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner_round), ctypes.sizeof(corner_round))
+    dark_flag = ctypes.c_uint32(1 if theme == "dark" else 0)
+    dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_flag), ctypes.sizeof(dark_flag))
+    margins = _DwmMargins(1, 1, 1, 1)
+    dwm.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margins))
+    # COLORREF is 0x00BBGGRR
+    border = ctypes.c_uint32(0x00383B3B if theme == "dark" else 0x00D1D6D6)
+    caption = ctypes.c_uint32(0x00222424 if theme == "dark" else 0x00F6F8F8)
     border_result = dwm.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(border), ctypes.sizeof(border))
     caption_result = dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(caption), ctypes.sizeof(caption))
     return border_result, caption_result
@@ -129,8 +146,56 @@ def prepare_webview_open(window):
         window.native.Opacity = 0.01
 
 
-def reveal_webview_window(window, motion=True, theme="light"):
+def get_centered_window_rect(default_w=1440, default_h=860):
+    """Return centered (x, y, width, height) inside the primary monitor work area."""
+    if sys.platform != "win32":
+        return None, None, default_w, default_h
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        rect = wintypes.RECT()
+        if user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):  # SPI_GETWORKAREA
+            work_w = max(960, rect.right - rect.left)
+            work_h = max(640, rect.bottom - rect.top)
+            w = min(max(default_w, int(work_w * 0.86)), work_w - 24)
+            h = min(max(default_h, int(work_h * 0.88)), work_h - 24)
+            w = max(960, min(w, 1600))
+            h = max(640, min(h, 960))
+            x = rect.left + max(0, (work_w - w) // 2)
+            y = rect.top + max(0, (work_h - h) // 2)
+            return int(x), int(y), int(w), int(h)
+    except OSError:
+        pass
+    return None, None, default_w, default_h
+
+
+def center_webview_window(window):
+    """Center an existing WinForms/WebView2 window inside the primary work area."""
+    if sys.platform != "win32":
+        return
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        hwnd = wintypes.HWND(window.native.Handle.ToInt64())
+        work = wintypes.RECT()
+        win_rect = wintypes.RECT()
+        if (user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(work), 0)
+                and user32.GetWindowRect(hwnd, ctypes.byref(win_rect))):
+            cur_w = win_rect.right - win_rect.left
+            cur_h = win_rect.bottom - win_rect.top
+            work_w = work.right - work.left
+            work_h = work.bottom - work.top
+            w = min(cur_w, work_w)
+            h = min(cur_h, work_h)
+            x = work.left + max(0, (work_w - w) // 2)
+            y = work.top + max(0, (work_h - h) // 2)
+            user32.SetWindowPos(hwnd, None, int(x), int(y), int(w), int(h), 0x0004 | 0x0010)
+    except (OSError, AttributeError):
+        pass
+
+
+def reveal_webview_window(window, motion=True, theme="light", center=True):
     install_webview_resize_frame(window)
+    if center:
+        center_webview_window(window)
     color_webview_frame(window, theme)
     if sys.platform != "win32" or not motion:
         return

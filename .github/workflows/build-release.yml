@@ -47,7 +47,9 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py' -q
 
       - name: Check frontend syntax
-        run: node --check frontend/app.js
+        run: |
+          node --check frontend/gpu_grader.js
+          node --check frontend/app.js
 
       - name: Build portable application
         run: python build.py

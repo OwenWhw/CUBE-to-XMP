@@ -1,12 +1,13 @@
 # 下载与历史版本 / Downloads and previous versions
 
-最新版本：[CUBE TO XMP v2.2.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v2.2.0)。从这一版起，压缩包统一采用 `CUBE-TO-XMP-v主版本.次版本.修订版本-系统-架构.zip`，例如 `CUBE-TO-XMP-v2.2.0-windows-x64.zip`。每个新版本还提供 `SHA256SUMS.txt`。
+最新版本：[CUBE TO XMP v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0)。压缩包统一采用 `CUBE-TO-XMP-v主版本.次版本.修订版本-系统-架构.zip`，例如 `CUBE-TO-XMP-v3.0.0-windows-x64.zip`。每个新版本均提供 `SHA256SUMS.txt` 校验文件。
 
-Latest release: [CUBE TO XMP v2.2.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v2.2.0). New archives follow `CUBE-TO-XMP-vMAJOR.MINOR.PATCH-platform-architecture.zip`, with a `SHA256SUMS.txt` checksum list.
+Latest release: [CUBE TO XMP v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0). Archives follow `CUBE-TO-XMP-vMAJOR.MINOR.PATCH-platform-architecture.zip`, with a `SHA256SUMS.txt` checksum list.
 
 | 版本 / Release | 可下载平台 / Available packages | 说明 / Note |
 | --- | --- | --- |
-| [v2.2.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v2.2.0) | Windows x64, macOS x64 / ARM64, Linux x64 | 当前摄影工作台 / Current photography studio. |
+| [v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0) | Windows x64, macOS x64 / ARM64, Linux x64 | **最新版**：WebGL2 实时调色、6 色段 HSL、11 款胶片/EXIF 相框、批量 LUT 转换与配方烘焙、5 国语言 / **Latest**: WebGL2 studio, 6-band HSL, 11 film/EXIF frames, batch LUT convert & recipe baking, 5 languages. |
+| [v2.2.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v2.2.0) | Windows x64, macOS x64 / ARM64, Linux x64 | 初代多平台 LUT 预览与转换工作台 / First cross-platform LUT preview & converter studio. |
 | [v2.1.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v2.1.0) | Windows x64 | 首个 WebView2 版，仅 Windows / First WebView2 release, Windows only. |
 | [v2.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v2.0.0) | Windows x64, macOS ARM64, Linux x64, source | 旧 Tk 界面，历史归档 / Historical Tk interface. |
 | [v1.0.0 初始版](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v1.0.0-Initial-Release) | Legacy archive | 平台未标注；仅供回溯 / Platform not labelled; for archival use. |
@@ -30,7 +31,7 @@ The old assets were renamed without changing their contents. They use a differen
 在发布页下载 ZIP 和 `SHA256SUMS.txt`，比较 ZIP 的 SHA-256。Windows PowerShell：
 
 ```powershell
-Get-FileHash .\CUBE-TO-XMP-v2.2.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\CUBE-TO-XMP-v3.0.0-windows-x64.zip -Algorithm SHA256
 ```
 
 On macOS or Linux, place the ZIP and `SHA256SUMS.txt` in the same folder, then run `shasum -a 256 -c SHA256SUMS.txt` (macOS) or `sha256sum -c SHA256SUMS.txt` (Linux).

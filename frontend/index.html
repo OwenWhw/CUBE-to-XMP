@@ -15,25 +15,72 @@
         <strong>CUBE TO XMP</strong>
       </div>
       <div class="titlebar-spacer pywebview-drag-region"></div>
-      <span class="local-chip"><span class="pulse"></span><span data-i18n="local">本地运行</span></span>
+      <span id="local-chip" class="local-chip" title="文件与照片仅在本机处理"><span class="pulse"></span><span data-i18n="local">本地运行</span></span>
+      <button id="theme-toggle" class="icon-toggle" aria-label="切换深色模式" title="切换深色模式">
+        <svg class="theme-icon icon-moon" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.2 10.9A5.8 5.8 0 0 1 7.1 3.8a6 6 0 1 0 7.1 7.1Z"/></svg>
+        <svg class="theme-icon icon-sun" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2v1.6M9 14.4V16M2 9h1.6M14.4 9H16M4.1 4.1l1.1 1.1M12.8 12.8l1.1 1.1M13.9 4.1l-1.1 1.1M5.2 12.8l-1.1 1.1"/></svg>
+      </button>
       <div class="settings-wrap">
         <button id="settings-toggle" class="settings-toggle" aria-expanded="false" aria-controls="settings-panel" aria-label="设置" title="设置">
           <span class="tool-icon icon-settings" aria-hidden="true"></span>
           <span data-i18n="settings">设置</span>
         </button>
         <section id="settings-panel" class="settings-panel" aria-label="设置" hidden>
-          <div class="settings-heading"><div><span class="settings-kicker" data-i18n="preferences">偏好设置</span><h2 data-i18n="settingsTitle">让工作台适合你</h2></div><button id="settings-close" class="settings-close" aria-label="关闭设置">×</button></div>
-          <div class="settings-group"><div class="settings-row"><strong data-i18n="language">界面语言</strong><span data-i18n="languageHelp">选择界面文字</span></div><div class="setting-options" data-setting="language"><button data-value="zh" class="active">简体中文</button><button data-value="en">English</button></div></div>
-          <div class="settings-group"><div class="settings-row"><strong data-i18n="appearance">外观</strong><span data-i18n="appearanceHelp">适应不同的编辑环境</span></div><div class="setting-options" data-setting="theme"><button data-value="light" data-i18n="light">浅色</button><button data-value="dark" data-i18n="dark">深色</button></div></div>
-          <div class="settings-group"><div class="settings-row"><strong data-i18n="motion">界面动效</strong><span data-i18n="motionHelp">切换和悬停时的过渡</span></div><div class="setting-options" data-setting="motion"><button data-value="true" data-i18n="on">开启</button><button data-value="false" data-i18n="off">关闭</button></div></div>
+          <div class="settings-heading"><div><span class="settings-kicker" data-i18n="preferences">偏好设置</span><h2 data-i18n="settingsTitle">工作台偏好</h2></div><button id="settings-close" class="settings-close" aria-label="关闭设置">×</button></div>
+          <div class="settings-group"><div class="settings-row"><strong data-i18n="language">界面语言</strong><span data-i18n="languageHelp">选择界面文字</span></div><div class="setting-options lang-options" data-setting="language"><button data-value="zh" class="active">简体中文</button><button data-value="zh-TW">繁體中文</button><button data-value="en">English</button><button data-value="ja">日本語</button><button data-value="ko">한국어</button></div></div>
+          <div class="settings-group"><div class="settings-row"><strong data-i18n="appearance">外观</strong><span data-i18n="appearanceHelp">浅色纸面或暗房模式</span></div><div class="setting-options" data-setting="theme"><button data-value="light" data-i18n="light">浅色</button><button data-value="dark" data-i18n="dark">深色</button></div></div>
+          <div class="settings-group"><div class="settings-row"><strong data-i18n="motion">界面动效</strong><span data-i18n="motionHelp">切换和悬停过渡</span></div><div class="setting-options" data-setting="motion"><button data-value="true" data-i18n="on">开启</button><button data-value="false" data-i18n="off">关闭</button></div></div>
+          <div class="settings-divider"></div>
+          <div class="settings-group">
+            <div class="settings-row"><strong data-i18n="prefExportFmt">默认导出格式</strong><span data-i18n="prefExportFmtHelp">单张与批量默认</span></div>
+            <div class="setting-options" data-pref="exportFormat"><button data-value="jpg" class="active">JPG</button><button data-value="png">PNG</button></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-row"><strong data-i18n="prefQuality">JPG 画质</strong><span id="pref-quality-val">94%</span></div>
+            <input id="pref-quality" class="pref-range" type="range" min="75" max="100" step="1" value="94">
+          </div>
+          <div class="settings-group">
+            <div class="settings-row"><strong data-i18n="prefMaxEdge">导出尺寸</strong><span data-i18n="prefMaxEdgeHelp">长边上限</span></div>
+            <div class="setting-options tri-options" data-pref="exportMaxEdge"><button data-value="0" class="active" data-i18n="edgeOriginal">原图</button><button data-value="4096">4K</button><button data-value="2048">2K</button></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-row"><strong data-i18n="prefKeepExif">保留原图 EXIF</strong><span data-i18n="prefKeepExifHelp">关闭可保护隐私</span></div>
+            <div class="setting-options" data-pref="keepExif"><button data-value="true" class="active" data-i18n="keepOn">保留</button><button data-value="false" data-i18n="stripExif">去除</button></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-row"><strong data-i18n="prefSuffix">命名后缀</strong><span data-i18n="prefSuffixHelp">导出文件名规则</span></div>
+            <div class="setting-options tri-options" data-pref="filenameSuffix"><button data-value="{lut}" class="active" data-i18n="suffixLut">_LUT名</button><button data-value="graded">_graded</button><button data-value="" data-i18n="suffixNone">无后缀</button></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-row"><strong data-i18n="prefSignature">默认摄影师签名</strong><span data-i18n="prefSignatureHelp">相框留空时自动填入</span></div>
+            <input id="pref-signature" maxlength="60" placeholder="Shot by Photographer" data-i18n-placeholder="prefSignaturePlaceholder">
+          </div>
           <div class="settings-divider"></div>
           <button id="open-library-folder" class="settings-folder"><span><strong data-i18n="libraryLocation">LUT 库位置</strong><small data-i18n="libraryLocationHelp">查看已导入的文件</small></span><span aria-hidden="true">↗</span></button>
+          <button id="replay-tour" class="settings-folder"><span><strong data-i18n="replayTour">使用引导</strong><small data-i18n="replayTourHelp">重新查看四步快速上手</small></span><span aria-hidden="true">↗</span></button>
+          <button id="reset-layout-btn" class="settings-folder"><span><strong data-i18n="resetLayout">恢复默认工作区布局</strong><small data-i18n="resetLayoutHelp">重置底栏高度、右侧宽度与画布底色</small></span><span aria-hidden="true">↺</span></button>
+          <div class="settings-divider"></div>
+          <div class="shortcuts-box">
+            <p class="sub-group-title" data-i18n="shortcutsTitle">快捷键一览</p>
+            <div class="shortcuts-grid">
+              <span><kbd>Space</kbd> <em data-i18n="scPeek">看原片</em></span>
+              <span><kbd>F</kbd> <em data-i18n="scFocus">沉浸画布</em></span>
+              <span><kbd>0</kbd> <em data-i18n="scZoom">重置缩放</em></span>
+              <span><kbd>← / →</kbd> <em data-i18n="scSwitch">切换照片</em></span>
+              <span><kbd>Ctrl+Z/Y</kbd> <em data-i18n="scUndoRedo">撤销/重做</em></span>
+              <span><kbd>Ctrl+C/V</kbd> <em data-i18n="scCopyPaste">复制配方</em></span>
+              <span><kbd>Ctrl+⇧+C</kbd> <em data-i18n="scCopyImg">复制成片</em></span>
+              <span><kbd>Ctrl+S</kbd> <em data-i18n="scExport">导出</em></span>
+            </div>
+          </div>
           <p class="settings-foot" data-i18n="settingsFoot">设置保存在本机，重启后仍会生效。</p>
         </section>
       </div>
-      <button class="chrome-button" data-window="minimize" aria-label="最小化" data-i18n-aria="minimize">─</button>
-      <button class="chrome-button" data-window="maximize" aria-label="最大化" data-i18n-aria="maximize">□</button>
-      <button class="chrome-button close" data-window="close" aria-label="关闭" data-i18n-aria="close">×</button>
+      <div class="window-controls">
+        <button class="chrome-button" data-window="minimize" aria-label="最小化" data-i18n-aria="minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8"/></svg></button>
+        <button class="chrome-button" data-window="maximize" aria-label="最大化" data-i18n-aria="maximize"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx=".6"/></svg></button>
+        <button class="chrome-button close" data-window="close" aria-label="关闭" data-i18n-aria="close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+      </div>
     </header>
 
     <div class="body-grid">
@@ -41,9 +88,10 @@
         <div class="side-top">
           <p class="side-label" data-i18n="workspace">工作空间</p>
           <nav aria-label="主导航">
-            <button class="nav-item active" data-view="studio"><span class="tool-icon icon-studio" aria-hidden="true"></span><span data-i18n="studio">工作台</span><span class="nav-shortcut">01</span></button>
-            <button class="nav-item" data-view="library"><span class="tool-icon icon-library" aria-hidden="true"></span><span data-i18n="library">LUT 资料库</span><span id="library-count" class="nav-shortcut">06</span></button>
-            <button class="nav-item" data-view="history"><span class="tool-icon icon-history" aria-hidden="true"></span><span data-i18n="history">转换记录</span><span id="history-count" class="nav-shortcut">00</span></button>
+            <button class="nav-item active" data-view="studio"><span class="tool-icon icon-studio" aria-hidden="true"></span><span data-i18n="studio">工作台</span></button>
+            <button class="nav-item" data-view="photos"><span class="tool-icon icon-photo" aria-hidden="true"></span><span data-i18n="photoLib">照片库</span></button>
+            <button class="nav-item" data-view="library"><span class="tool-icon icon-library" aria-hidden="true"></span><span data-i18n="library">LUT 资料库</span></button>
+            <button class="nav-item" data-view="history"><span class="tool-icon icon-history" aria-hidden="true"></span><span data-i18n="history">导出记录</span></button>
           </nav>
         </div>
         <div class="side-library">
@@ -51,58 +99,633 @@
           <div id="recent-list" class="recent-list"></div>
         </div>
         <div class="side-bottom">
-          <button id="import-side" class="import-side"><span class="tool-icon icon-import" aria-hidden="true"></span><span data-i18n="importFile">导入 LUT 文件</span></button>
-          <div class="format-tags"><span>.CUBE</span><span>.XMP</span><span>3D LUT</span></div>
-          <p data-i18n="localPrivacy">文件与照片仅在本机处理</p>
+          <button id="start-tour" class="guide-link"><span class="guide-badge" aria-hidden="true">?</span><span data-i18n="quickGuide">使用引导</span></button>
+          <p class="shortcut-hint" data-i18n="shortcutHint">Space 原片 · Ctrl+Z 撤销</p>
         </div>
       </aside>
 
       <main class="main-area">
+        <!-- View 1: Develop / Studio -->
         <section id="studio-view" class="view active" aria-label="工作台">
-          <div class="editor-top">
-            <div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="studioEyebrow">色彩工作台</span></p><h1 data-i18n="studioTitle">让色彩，回到画面。</h1><p class="editor-sub" data-i18n="studioDescription">载入一份 LUT，在照片中观察差异，然后转换为下一次创作所需的格式。</p></div>
-            <button id="import-hero" class="editor-import"><span class="tool-icon icon-import" aria-hidden="true"></span><span data-i18n="importLut">导入 LUT</span></button>
-          </div>
           <div class="image-workspace">
-            <div class="workspace-toolbar"><div class="photo-info"><span class="info-dot"></span><strong id="photo-name">内置演示照片</strong><span class="toolbar-separator">/</span><span id="compare-caption">原片 / 预览</span></div><button id="change-photo" class="text-action"><span class="tool-icon icon-photo" aria-hidden="true"></span><span data-i18n="changePhoto">更换预览照片</span></button></div>
-            <div id="compare" class="compare" role="slider" tabindex="0" aria-label="原片和 LUT 效果对比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-              <img id="original-image" alt="原片" draggable="false">
-              <img id="processed-image" class="processed" alt="应用 LUT 后" draggable="false">
-              <div id="divider" class="divider"><span class="divider-handle">⇄</span></div>
-              <span class="photo-corner-label" aria-hidden="true">CUBE TO XMP <span>·</span> PREVIEW</span>
+            <div class="workspace-toolbar">
+              <div class="photo-info">
+                <span class="info-dot"></span>
+                <strong id="photo-name" data-i18n="noPhotoLoaded">尚未导入照片</strong>
+                <span id="photo-dims" class="photo-dims"></span>
+                <button id="batch-count-pill" class="batch-count-pill" data-view="photos" hidden></button>
+                <span class="toolbar-separator">/</span>
+                <span id="compare-caption">原片 / 预览</span>
+              </div>
+              <div class="workspace-actions">
+                <div class="workspace-action-group">
+                  <button id="change-photo" class="stage-tool-btn"><span class="tool-icon icon-photo" aria-hidden="true"></span><span data-i18n="importPhotos">导入照片</span></button>
+                  <span class="stage-tool-sep" aria-hidden="true"></span>
+                  <button id="import-hero" class="stage-tool-btn"><span class="tool-icon icon-import" aria-hidden="true"></span><span data-i18n="importLut">导入 LUT</span></button>
+                </div>
+              </div>
             </div>
-            <div class="compare-foot"><span data-i18n="original">← 原片</span><span data-i18n="compareHelp">拖动或使用方向键比较</span><span data-i18n="applied">应用 LUT →</span></div>
+            <div id="photo-strip" class="photo-strip" aria-label="批量照片队列" hidden></div>
+            <div id="compare-viewport" class="compare-viewport">
+              <div id="empty-photo-canvas" class="empty-photo-canvas">
+                <div class="empty-hero-head">
+                  <h2 data-i18n="emptyCanvasTitle">选择开始方式</h2>
+                  <p data-i18n="emptyCanvasSub">也可直接将 .CUBE、.XMP 或照片拖放至此</p>
+                </div>
+                <div class="empty-bento-grid">
+                  <div class="empty-bento-card">
+                    <button id="empty-import-lut" class="empty-card-main" type="button">
+                      <div class="empty-card-top">
+                        <span class="empty-card-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20"><path d="M4.5 7h11m0 0-3-3m3 3-3 3M15.5 13h-11m0 0 3 3m-3-3 3-3"/></svg>
+                        </span>
+                        <span class="empty-card-arrow" aria-hidden="true">↗</span>
+                      </div>
+                      <strong data-i18n="emptyLutCardTitle">转换 LUT</strong>
+                      <span class="empty-card-desc" data-i18n="emptyLutCardDesc">导入 .CUBE / .XMP 双向互转</span>
+                    </button>
+                    <button id="empty-batch-convert" class="empty-card-foot" type="button">
+                      <span data-i18n="emptyBatchConvert">批量转换多个 LUT</span>
+                      <span class="empty-foot-arrow" aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                  <div class="empty-bento-card">
+                    <button id="empty-import-photos" class="empty-card-main" type="button">
+                      <div class="empty-card-top">
+                        <span class="empty-card-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="11" rx="2"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="m4.5 14 3.8-3.8a1 1 0 0 1 1.4 0L12 12.5l1.5-1.5a1 1 0 0 1 1.4 0L16.5 12.6"/></svg>
+                        </span>
+                        <span class="empty-card-arrow" aria-hidden="true">↗</span>
+                      </div>
+                      <strong data-i18n="emptyPhotoCardTitle">照片修图</strong>
+                      <span class="empty-card-desc" data-i18n="emptyPhotoCardDesc">套用 LUT、精修与胶片相框</span>
+                    </button>
+                    <button id="empty-import-folder" class="empty-card-foot" type="button">
+                      <span data-i18n="importFolder">导入照片文件夹</span>
+                      <span class="empty-foot-arrow" aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div id="compare-pan" class="compare-pan" hidden>
+                <div id="compare-frame" class="compare-frame" data-border="none">
+                  <div id="frame-blur-bg" class="frame-blur-bg" aria-hidden="true"></div>
+                  <div id="frame-top-rail" class="frame-rail frame-rail-top" aria-hidden="true">
+                    <div id="film-sprockets-top" class="film-sprockets"></div>
+                    <div class="film-marks"><span id="film-mark-tl">FILM 400</span><span id="film-mark-tc">24</span><span id="film-mark-tr">▶ 24A</span></div>
+                  </div>
+                  <div class="compare-gate-wrap">
+                    <div class="film120-notches" aria-hidden="true"><span></span><span></span></div>
+                    <div id="compare" class="compare" role="slider" tabindex="0" aria-label="原片和 LUT 效果对比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                      <img id="original-image" alt="原片" draggable="false">
+                      <canvas id="original-canvas" class="original-canvas" hidden></canvas>
+                      <img id="processed-image" class="processed" alt="应用 LUT 后" draggable="false">
+                      <canvas id="graded-canvas" class="processed graded-canvas" hidden></canvas>
+                      <div id="frame-date-stamp" class="frame-date-stamp" aria-hidden="true"></div>
+                      <div id="divider" class="divider"><span class="divider-handle">⇄</span></div>
+                      <div id="compare-empty-hint" class="compare-empty-hint" hidden><span data-i18n="compareEmptyHint">点击下方胶片灵感，或调节右侧参数开始对比</span></div>
+                    </div>
+                  </div>
+                  <div id="frame-bottom-rail" class="frame-rail frame-rail-bottom" aria-hidden="true">
+                    <div class="film-marks"><span id="film-mark-bl"></span><span id="film-mark-br"></span></div>
+                    <div id="film-sprockets-bot" class="film-sprockets"></div>
+                  </div>
+                  <div id="frame-caption" class="frame-caption">
+                    <div class="fc-left fc-editable" data-focus-field="fc-input-camera" title="点击编辑拍摄机型"><span class="fc-dot"></span><div><strong id="fc-camera"></strong><small id="fc-sub"></small></div></div>
+                    <div class="fc-right fc-editable" data-focus-field="fc-input-specs" title="点击编辑曝光参数"><strong id="fc-specs"></strong><small id="fc-date"></small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="compare-foot" class="compare-foot">
+              <span class="foot-edge" data-i18n="original">原片</span>
+              <div class="preview-controls">
+                <div class="mini-seg preview-mode-seg" data-preview-mode>
+                  <button data-mode="split" class="active" data-i18n="modeSplit">对比</button>
+                  <button data-mode="final" data-i18n="modeFinal">成片</button>
+                </div>
+                <button id="peek-original" class="micro-pill" data-i18n="holdPeek">按住看原片</button>
+                <div class="zoom-stepper" role="group" aria-label="预览缩放">
+                  <button id="zoom-out" class="zoom-step-btn" title="缩小 (−)">−</button>
+                  <button id="zoom-toggle" class="zoom-val-btn" title="点击切换 100% / 200%，滚轮支持 50%–400%">100%</button>
+                  <button id="zoom-in" class="zoom-step-btn" title="放大 (+)">+</button>
+                </div>
+                <div class="stage-bg-picker" data-stage-bg role="group" aria-label="画布底色">
+                  <button data-sbg="light" class="sbg-dot sbg-light active" title="浅灰画布"></button>
+                  <button data-sbg="neutral" class="sbg-dot sbg-neutral" title="中性灰画布"></button>
+                  <button data-sbg="dark" class="sbg-dot sbg-dark" title="暗房纯黑画布"></button>
+                </div>
+                <button id="focus-canvas-toggle" class="micro-pill icon-pill" title="沉浸大图模式 (F)" aria-pressed="false">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+                </button>
+              </div>
+              <span id="applied-label" class="foot-edge foot-right">LUT</span>
+            </div>
           </div>
-          <div class="film-heading"><div><p class="eyebrow" data-i18n="builtInSix">六款内置风格</p><h2 data-i18n="filmInspiration">胶片灵感</h2></div><button id="open-library" class="link-action"><span data-i18n="viewLibrary">查看完整资料库</span> <span>↗</span></button></div>
-          <div id="film-strip" class="film-strip"></div>
+          <div id="dock-resizer" class="dock-resizer" role="separator" aria-orientation="horizontal" title="上下拖动调整预览区与胶片栏高度，双击重置">
+            <span class="resizer-pill"></span>
+          </div>
+          <div id="film-dock" class="film-dock">
+            <div class="film-heading">
+              <div class="film-heading-title">
+                <h2 data-i18n="filmInspiration">胶片灵感</h2>
+                <span id="dock-count-pill" class="dock-count-pill">6</span>
+                <div class="mini-seg dock-filter-seg" data-dock-tab role="tablist" aria-label="快捷栏分组">
+                  <button data-dtab="pinned" class="active" data-i18n="dockTabPinned">常用</button>
+                  <button data-dtab="all" data-i18n="all">全部</button>
+                  <button data-dtab="imported" data-i18n="imported">我的导入</button>
+                </div>
+                <span id="dock-edit-tip" class="dock-edit-tip" data-i18n="dockEditTip" hidden>拖动卡片排序，点击 × 移出</span>
+              </div>
+              <div class="film-heading-actions">
+                <button id="clear-lut-btn" class="subtle-action" title="移除当前 LUT，仅保留参数调色与相框" data-i18n="noLutPill">无 LUT</button>
+                <button id="dock-add" class="subtle-action add-pill" data-open-picker="1" hidden>＋ <span data-i18n="addLook">添加</span></button>
+                <button id="dock-reset" class="subtle-action" data-i18n="resetDefault" hidden>恢复默认</button>
+                <button id="dock-edit-toggle" class="subtle-action" data-i18n="editDock">编辑</button>
+                <button id="open-library" class="link-action"><span data-i18n="viewLibrary">全部资料库</span> <span>↗</span></button>
+                <button id="dock-collapse-toggle" class="subtle-action dock-collapse-btn" title="收起 / 展开胶片栏" aria-expanded="true">
+                  <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="film-strip-wrap" class="film-strip-wrap">
+              <button id="dock-scroll-prev" class="dock-nav-btn prev" aria-label="向左滚动" hidden>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5"/></svg>
+              </button>
+              <div id="film-strip" class="film-strip"></div>
+              <button id="dock-scroll-next" class="dock-nav-btn next" aria-label="向右滚动" hidden>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
+              </button>
+            </div>
+          </div>
         </section>
 
+        <!-- View 2: Lightroom-style Photo Library Grid -->
+        <section id="photos-view" class="view" aria-label="照片库">
+          <div class="page-heading">
+            <div>
+              <div class="page-title-row"><h1 data-i18n="photoLibTitle">照片库</h1><span id="photos-count" class="heading-count">0</span></div>
+              <p data-i18n="photoLibDesc">像图库一样管理本次导入的全部实拍图，支持勾选批量套用调色、相框与原图导出。</p>
+            </div>
+            <div class="page-heading-actions">
+              <button id="photos-import-folder" class="editor-import" data-i18n="importFolder">导入文件夹</button>
+              <button id="photos-import-btn" class="welcome-primary">＋ &nbsp;<span data-i18n="importPhotos">导入照片</span></button>
+            </div>
+          </div>
+          <div id="photos-batch-bar" class="photos-batch-bar" hidden>
+            <div class="batch-bar-left">
+              <button id="photos-select-all" class="subtle-action" data-i18n="selectAll">全选</button>
+              <span id="photos-selected-info" class="batch-sel-info"></span>
+            </div>
+            <div class="batch-bar-right">
+              <button id="photos-apply-recipe" class="subtle-action add-pill" data-i18n="applyCurrentRecipe">批量套用当前调色</button>
+              <button id="photos-export-selected" class="welcome-primary batch-exp-btn" data-i18n="exportSelected">批量导出</button>
+              <button id="photos-remove-selected" class="subtle-action danger-text" data-i18n="removeSelected">移除</button>
+            </div>
+          </div>
+          <div id="photo-library-grid" class="photo-library-grid"></div>
+        </section>
+
+        <!-- View 3: LUT Library -->
         <section id="library-view" class="view" aria-label="LUT 资料库">
-          <div class="page-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="libraryEyebrow">你的 LUT 资料库</span></p><h1 data-i18n="libraryTitle">收集你的色彩语言。</h1><p data-i18n="libraryDescription">六款内置胶片风格，与自己导入的 LUT 放在同一处。点击即可在照片上预览。</p></div><button id="import-main" class="primary-button">＋ &nbsp;<span data-i18n="importLut">导入 LUT</span></button></div>
-          <div class="library-controls"><input id="library-search" type="search" placeholder="搜索名称、格式…" data-i18n-placeholder="searchPlaceholder" aria-label="搜索 LUT"><div class="segmented" aria-label="筛选"><button data-filter="all" class="active" data-i18n="all">全部</button><button data-filter="builtin" data-i18n="builtIn">内置</button><button data-filter="imported" data-i18n="imported">我的导入</button></div></div>
+          <div class="page-heading">
+            <div>
+              <div class="page-title-row"><h1 data-i18n="libraryTitle">LUT 资料库</h1><span id="library-count" class="heading-count">6</span></div>
+              <p data-i18n="libraryDescription">点击缩略图即刻预览，可编辑名称备注或固定到工作台快捷栏。</p>
+            </div>
+            <button id="import-main" class="editor-import"><span class="tool-icon icon-import" aria-hidden="true"></span><span data-i18n="importLut">导入 LUT</span></button>
+          </div>
+          <div class="library-controls">
+            <input id="library-search" type="search" placeholder="搜索名称、备注、格式…" data-i18n-placeholder="searchPlaceholder" aria-label="搜索 LUT">
+            <div class="segmented" aria-label="筛选">
+              <button data-filter="all" class="active" data-i18n="all">全部</button>
+              <button data-filter="pinned" data-i18n="pinned">已固定</button>
+              <button data-filter="builtin" data-i18n="builtIn">内置</button>
+              <button data-filter="imported" data-i18n="imported">我的导入</button>
+            </div>
+          </div>
           <div id="library-grid" class="library-grid"></div>
         </section>
 
-        <section id="history-view" class="view" aria-label="转换记录">
-          <div class="page-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="historyEyebrow">本次转换</span></p><h1 data-i18n="historyTitle">每一次转换，都有迹可循。</h1><p data-i18n="historyDescription">这里展示本次运行期间实际写入的文件。</p></div></div>
+        <!-- View 4: Export History -->
+        <section id="history-view" class="view" aria-label="导出记录">
+          <div class="page-heading">
+            <div>
+              <div class="page-title-row"><h1 data-i18n="historyTitle">导出记录</h1><span id="history-count" class="heading-count" hidden>0</span></div>
+              <p data-i18n="historyDescription">本次运行期间已导出的 LUT 与照片。</p>
+            </div>
+          </div>
           <div id="history-list" class="history-list"></div>
         </section>
       </main>
 
-      <aside class="inspector" aria-label="转换设置">
-        <div class="inspector-header"><span class="side-label" data-i18n="currentLut">当前 LUT</span></div>
-        <div id="selected-card" class="selected-card"><div class="empty-orb">◈</div><h3>尚未选择 LUT</h3><p>点击下方预设，或导入自己的文件开始。</p></div>
-        <div class="rule"></div>
-        <div class="convert-head"><p class="side-label" data-i18n="conversion">转换</p></div>
-        <div class="format-flow"><div><small data-i18n="sourceFormat">源格式</small><strong id="source-format">—</strong></div><span class="flow-arrow">→</span><div><small data-i18n="targetFormat">输出格式</small><strong id="target-format">—</strong></div></div>
-        <label class="field-label" for="output-size"><span data-i18n="outputGrid">输出网格</span> <span id="size-hint">选择 LUT 后可设置</span></label>
-        <select id="output-size"><option value="16">16³ · 4,096</option><option value="17">17³ · 4,913</option><option value="25">25³ · 15,625</option><option value="32">32³ · 32,768</option><option value="33">33³ · 35,937</option><option value="64">64³ · 262,144</option><option value="65">65³ · 274,625</option></select>
-        <div id="xmp-options"><label class="field-label" for="group" data-i18n="xmpGroup">XMP 分组</label><input id="group" value="Profiles" maxlength="80"><label class="field-label" for="description"><span data-i18n="description">描述</span> <span data-i18n="optional">可选</span></label><textarea id="description" rows="3" maxlength="300" placeholder="记录这份风格的用途…" data-i18n-placeholder="descriptionPlaceholder"></textarea></div>
-        <div class="inspector-bottom"><button id="export" class="export-button" disabled><span>选择 LUT 后可导出</span><span>↗</span></button><p id="conversion-note">支持 CUBE 与含 RGBTable 的 XMP 相互转换。</p></div>
+      <div id="inspector-resizer" class="inspector-resizer" role="separator" aria-orientation="vertical" title="左右拖动调整预览区与调色栏宽度，双击重置"></div>
+
+      <aside id="inspector-panel" class="inspector" aria-label="调色与转换">
+        <div class="inspector-tabs" role="tablist">
+          <button class="inspector-tab active" data-inspector="grade" role="tab" aria-selected="true" data-i18n="tabGrade">调色修图</button>
+          <button class="inspector-tab" data-inspector="convert" role="tab" aria-selected="false" data-i18n="tabConvert">格式转换</button>
+        </div>
+
+        <!-- Tab 1: Real-Time Photo Grading & Batch Export -->
+        <div id="panel-grade" class="inspector-pane active" role="tabpanel">
+          <div class="histogram-box">
+            <canvas id="histogram-canvas" width="248" height="44" aria-label="RGB 直方图"></canvas>
+            <div class="histogram-meta">
+              <strong id="grade-lut-name">Classic Negative</strong>
+              <button id="auto-grade" class="auto-grade-btn" title="根据照片直方图与色偏智能调节"><span aria-hidden="true">✦</span> <span data-i18n="autoGrade">自动</span></button>
+            </div>
+            <div class="grade-quick-ops">
+              <button id="undo-grade" class="micro-op" disabled data-i18n="undo">撤销</button>
+              <button id="redo-grade" class="micro-op" disabled data-i18n="redo">重做</button>
+              <button id="copy-grade" class="micro-op" data-i18n="copyRecipe">复制</button>
+              <button id="paste-grade" class="micro-op" disabled data-i18n="pasteRecipe">粘贴</button>
+              <button id="reset-grade" class="micro-op" data-i18n="resetGrade">重置</button>
+            </div>
+          </div>
+
+          <div class="grade-cat-pills" data-grade-cat>
+            <button data-cat="all" class="active" data-i18n="catAll">全部</button>
+            <button data-cat="light" data-i18n="groupLight">光影</button>
+            <button data-cat="color" data-i18n="groupColor">色彩</button>
+            <button data-cat="film" data-i18n="groupFilm">质感</button>
+            <button data-cat="frame" data-i18n="groupFrame">相框</button>
+          </div>
+
+          <div class="grade-scroll">
+            <div class="grade-group" data-group="lut">
+              <div class="slider-row" data-slider="strength">
+                <div class="slider-head"><label for="sl-strength" data-i18n="paramStrength">LUT 强度</label><output id="val-strength">100%</output></div>
+                <input id="sl-strength" type="range" min="0" max="100" step="1" value="100" data-param="strength" data-default="100">
+              </div>
+              <div class="recipes-bar">
+                <div class="recipes-head">
+                  <span class="recipes-title" data-i18n="myRecipes">我的配方</span>
+                  <button id="recipe-save-toggle" class="micro-op" data-i18n="saveRecipeBtn">＋ 保存当前</button>
+                </div>
+                <div id="recipe-save-form" class="recipe-save-form" hidden>
+                  <input id="recipe-name-input" maxlength="40" placeholder="配方名称，如：夜色复古…" data-i18n-placeholder="recipeNamePlaceholder">
+                  <button id="recipe-save-confirm" class="subtle-action active" data-i18n="save">保存</button>
+                </div>
+                <div id="recipes-list" class="recipes-list"></div>
+              </div>
+            </div>
+
+            <div class="grade-group" data-group="light">
+              <p class="grade-group-title" data-i18n="groupLight">光影</p>
+              <div class="slider-row" data-slider="exposure">
+                <div class="slider-head"><label for="sl-exposure" data-i18n="paramExposure">曝光</label><output id="val-exposure">0.00</output></div>
+                <input id="sl-exposure" type="range" min="-200" max="200" step="1" value="0" data-param="exposure" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="contrast">
+                <div class="slider-head"><label for="sl-contrast" data-i18n="paramContrast">对比度</label><output id="val-contrast">0</output></div>
+                <input id="sl-contrast" type="range" min="-100" max="100" step="1" value="0" data-param="contrast" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="highlights">
+                <div class="slider-head"><label for="sl-highlights" data-i18n="paramHighlights">高光</label><output id="val-highlights">0</output></div>
+                <input id="sl-highlights" type="range" min="-100" max="100" step="1" value="0" data-param="highlights" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="shadows">
+                <div class="slider-head"><label for="sl-shadows" data-i18n="paramShadows">阴影</label><output id="val-shadows">0</output></div>
+                <input id="sl-shadows" type="range" min="-100" max="100" step="1" value="0" data-param="shadows" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="whites">
+                <div class="slider-head"><label for="sl-whites" data-i18n="paramWhites">白色色阶</label><output id="val-whites">0</output></div>
+                <input id="sl-whites" type="range" min="-100" max="100" step="1" value="0" data-param="whites" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="blacks">
+                <div class="slider-head"><label for="sl-blacks" data-i18n="paramBlacks">黑色色阶</label><output id="val-blacks">0</output></div>
+                <input id="sl-blacks" type="range" min="-100" max="100" step="1" value="0" data-param="blacks" data-default="0" data-bipolar="1">
+              </div>
+            </div>
+
+            <div class="grade-group" data-group="color">
+              <p class="grade-group-title" data-i18n="groupColor">色彩</p>
+              <div class="slider-row" data-slider="temp">
+                <div class="slider-head"><label for="sl-temp" data-i18n="paramTemp">色温</label><output id="val-temp">0</output></div>
+                <input id="sl-temp" type="range" min="-100" max="100" step="1" value="0" data-param="temp" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="tint">
+                <div class="slider-head"><label for="sl-tint" data-i18n="paramTint">色调</label><output id="val-tint">0</output></div>
+                <input id="sl-tint" type="range" min="-100" max="100" step="1" value="0" data-param="tint" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="vibrance">
+                <div class="slider-head"><label for="sl-vibrance" data-i18n="paramVibrance">自然饱和度</label><output id="val-vibrance">0</output></div>
+                <input id="sl-vibrance" type="range" min="-100" max="100" step="1" value="0" data-param="vibrance" data-default="0" data-bipolar="1">
+              </div>
+              <div class="slider-row" data-slider="saturation">
+                <div class="slider-head"><label for="sl-saturation" data-i18n="paramSaturation">饱和度</label><output id="val-saturation">0</output></div>
+                <input id="sl-saturation" type="range" min="-100" max="100" step="1" value="0" data-param="saturation" data-default="0" data-bipolar="1">
+              </div>
+              <div class="hsl-box">
+                <div class="hsl-head">
+                  <p class="sub-group-title" data-i18n="hslTitle">HSL 局部色彩</p>
+                  <button id="hsl-reset-band" class="micro-op" title="重置当前色相通道">↺</button>
+                </div>
+                <div class="hsl-dots" data-hsl-band role="radiogroup" aria-label="HSL 颜色通道">
+                  <button data-band="Red" class="hsl-dot active" style="--dot:#d65148" title="红"></button>
+                  <button data-band="Orange" class="hsl-dot" style="--dot:#e08a42" title="橙（肤色）"></button>
+                  <button data-band="Yellow" class="hsl-dot" style="--dot:#d9be4c" title="黄"></button>
+                  <button data-band="Green" class="hsl-dot" style="--dot:#5aa667" title="绿（植物）"></button>
+                  <button data-band="Blue" class="hsl-dot" style="--dot:#4e88d4" title="蓝（天空）"></button>
+                  <button data-band="Purple" class="hsl-dot" style="--dot:#9b65cc" title="紫"></button>
+                </div>
+                <div class="slider-row" data-hsl-row="H">
+                  <div class="slider-head"><label for="sl-hsl-h" data-i18n="hslHue">色相</label><output id="val-hsl-h">0</output></div>
+                  <input id="sl-hsl-h" type="range" min="-100" max="100" step="1" value="0" data-hsl-ch="H" data-default="0" data-bipolar="1">
+                </div>
+                <div class="slider-row" data-hsl-row="S">
+                  <div class="slider-head"><label for="sl-hsl-s" data-i18n="hslSat">饱和度</label><output id="val-hsl-s">0</output></div>
+                  <input id="sl-hsl-s" type="range" min="-100" max="100" step="1" value="0" data-hsl-ch="S" data-default="0" data-bipolar="1">
+                </div>
+                <div class="slider-row" data-hsl-row="L">
+                  <div class="slider-head"><label for="sl-hsl-l" data-i18n="hslLum">明度</label><output id="val-hsl-l">0</output></div>
+                  <input id="sl-hsl-l" type="range" min="-100" max="100" step="1" value="0" data-hsl-ch="L" data-default="0" data-bipolar="1">
+                </div>
+              </div>
+              <div class="split-tone-box">
+                <p class="sub-group-title" data-i18n="splitToning">分离色调</p>
+                <div class="slider-row" data-slider="splitHiHue">
+                  <div class="slider-head"><label for="sl-splitHiHue" data-i18n="paramSplitHiHue">高光色相</label><output id="val-splitHiHue">38°</output></div>
+                  <input id="sl-splitHiHue" class="hue-track" type="range" min="0" max="360" step="1" value="38" data-param="splitHiHue" data-scale="1" data-default="38">
+                </div>
+                <div class="slider-row" data-slider="splitHiSat">
+                  <div class="slider-head"><label for="sl-splitHiSat" data-i18n="paramSplitHiSat">高光着色</label><output id="val-splitHiSat">0</output></div>
+                  <input id="sl-splitHiSat" type="range" min="0" max="100" step="1" value="0" data-param="splitHiSat" data-default="0">
+                </div>
+                <div class="slider-row" data-slider="splitShHue">
+                  <div class="slider-head"><label for="sl-splitShHue" data-i18n="paramSplitShHue">阴影色相</label><output id="val-splitShHue">205°</output></div>
+                  <input id="sl-splitShHue" class="hue-track" type="range" min="0" max="360" step="1" value="205" data-param="splitShHue" data-scale="1" data-default="205">
+                </div>
+                <div class="slider-row" data-slider="splitShSat">
+                  <div class="slider-head"><label for="sl-splitShSat" data-i18n="paramSplitShSat">阴影着色</label><output id="val-splitShSat">0</output></div>
+                  <input id="sl-splitShSat" type="range" min="0" max="100" step="1" value="0" data-param="splitShSat" data-default="0">
+                </div>
+              </div>
+            </div>
+
+            <div class="grade-group" data-group="film">
+              <p class="grade-group-title" data-i18n="groupFilm">胶片质感</p>
+              <div class="slider-row" data-slider="sharpen">
+                <div class="slider-head"><label for="sl-sharpen" data-i18n="paramSharpen">清晰锐化</label><output id="val-sharpen">0</output></div>
+                <input id="sl-sharpen" type="range" min="0" max="100" step="1" value="0" data-param="sharpen" data-default="0">
+              </div>
+              <div class="slider-row" data-slider="halation">
+                <div class="slider-head"><label for="sl-halation" data-i18n="paramHalation">电影光晕</label><output id="val-halation">0</output></div>
+                <input id="sl-halation" type="range" min="0" max="100" step="1" value="0" data-param="halation" data-default="0">
+              </div>
+              <div class="slider-row" data-slider="aberration">
+                <div class="slider-head"><label for="sl-aberration" data-i18n="paramAberration">复古色差</label><output id="val-aberration">0</output></div>
+                <input id="sl-aberration" type="range" min="0" max="100" step="1" value="0" data-param="aberration" data-default="0">
+              </div>
+              <div class="slider-row" data-slider="fade">
+                <div class="slider-head"><label for="sl-fade" data-i18n="paramFade">褪色</label><output id="val-fade">0</output></div>
+                <input id="sl-fade" type="range" min="0" max="100" step="1" value="0" data-param="fade" data-default="0">
+              </div>
+              <div class="slider-row" data-slider="vignette">
+                <div class="slider-head"><label for="sl-vignette" data-i18n="paramVignette">暗角</label><output id="val-vignette">0</output></div>
+                <input id="sl-vignette" type="range" min="0" max="100" step="1" value="0" data-param="vignette" data-default="0">
+              </div>
+              <div class="slider-row" data-slider="grain">
+                <div class="slider-head"><label for="sl-grain" data-i18n="paramGrain">颗粒</label><output id="val-grain">0</output></div>
+                <input id="sl-grain" type="range" min="0" max="100" step="1" value="0" data-param="grain" data-default="0">
+              </div>
+            </div>
+
+            <div class="grade-group" data-group="frame">
+              <div class="crop-head">
+                <p class="grade-group-title" data-i18n="groupCrop">构图与翻转</p>
+                <div class="rotate-btns">
+                  <button id="rotate-ccw" class="micro-op" title="逆时针旋转 90°" aria-label="逆时针旋转 90°">↺</button>
+                  <button id="rotate-cw" class="micro-op" title="顺时针旋转 90°" aria-label="顺时针旋转 90°">↻</button>
+                  <button id="flip-h" class="micro-op" title="水平镜像翻转" aria-label="水平镜像翻转">⇄</button>
+                  <button id="flip-v" class="micro-op" title="垂直镜像翻转" aria-label="垂直镜像翻转">⇅</button>
+                </div>
+              </div>
+              <div class="crop-pills" data-crop-aspect>
+                <button data-aspect="free" class="active" data-i18n="aspectFree">原比例</button>
+                <button data-aspect="1:1">1:1</button>
+                <button data-aspect="4:5">4:5</button>
+                <button data-aspect="3:4">3:4</button>
+                <button data-aspect="3:2">3:2</button>
+                <button data-aspect="16:9">16:9</button>
+                <button data-aspect="2.39:1">2.39:1</button>
+              </div>
+              <p class="grade-group-title frame-sub-title" data-i18n="paramBorder">胶片与 EXIF 相框</p>
+              <div class="frame-grid" data-border-style>
+                <button data-border="none" class="frame-tile active"><span class="ft-icon ft-none"></span><span data-i18n="borderNone">无</span></button>
+                <button data-border="classic" class="frame-tile"><span class="ft-icon ft-classic"></span><span data-i18n="borderClassic">留白</span></button>
+                <button data-border="gallery_mat" class="frame-tile"><span class="ft-icon ft-gallery"></span><span data-i18n="borderGallery">美术馆</span></button>
+                <button data-border="polaroid" class="frame-tile"><span class="ft-icon ft-polaroid"></span><span data-i18n="borderPolaroid">拍立得</span></button>
+                <button data-border="exif_light" class="frame-tile"><span class="ft-icon ft-exif-light"></span><span data-i18n="borderExifLight">EXIF 白</span></button>
+                <button data-border="exif_dark" class="frame-tile"><span class="ft-icon ft-exif-dark"></span><span data-i18n="borderExifDark">暗房黑</span></button>
+                <button data-border="film35" class="frame-tile"><span class="ft-icon ft-film35"></span><span data-i18n="borderFilm35">35mm 胶片</span></button>
+                <button data-border="film120" class="frame-tile"><span class="ft-icon ft-film120"></span><span data-i18n="borderFilm120">120 中画幅</span></button>
+                <button data-border="blur_glass" class="frame-tile"><span class="ft-icon ft-blur"></span><span data-i18n="borderBlur">毛玻璃</span></button>
+                <button data-border="cinema" class="frame-tile"><span class="ft-icon ft-cinema"></span><span data-i18n="borderCinema">电影黑边</span></button>
+                <button data-border="date_stamp" class="frame-tile"><span class="ft-icon ft-date"></span><span data-i18n="borderDate">胶片日期</span></button>
+              </div>
+
+              <!-- Rich Frame Customizer -->
+              <div id="frame-customizer" class="frame-customizer" hidden>
+                <div class="slider-row" data-slider="borderScale">
+                  <div class="slider-head"><label for="sl-borderScale" data-i18n="frameThickness">边框厚度</label><output id="val-borderScale">100%</output></div>
+                  <input id="sl-borderScale" type="range" min="50" max="180" step="5" value="100" data-param="borderScale" data-default="100">
+                </div>
+                <div class="slider-row" data-slider="borderRadius">
+                  <div class="slider-head"><label for="sl-borderRadius" data-i18n="frameRoundness">画面圆角</label><output id="val-borderRadius">0%</output></div>
+                  <input id="sl-borderRadius" type="range" min="0" max="100" step="2" value="0" data-param="borderRadius" data-default="0">
+                </div>
+                <div class="slider-row" data-slider="frameFontScale">
+                  <div class="slider-head"><label for="sl-frameFontScale" data-i18n="frameFontScale">文字大小</label><output id="val-frameFontScale">100%</output></div>
+                  <input id="sl-frameFontScale" type="range" min="75" max="135" step="5" value="100" data-param="frameFontScale" data-default="100">
+                </div>
+                <div class="frame-bg-row">
+                  <span class="export-fmt-label" data-i18n="frameBgLabel">底色</span>
+                  <div class="bg-swatches" data-frame-bg>
+                    <button data-bg="auto" class="bg-sw active" title="自动"><span data-i18n="autoShort">自</span></button>
+                    <button data-bg="warm" class="bg-sw" style="background:#faf9f5" title="暖白"></button>
+                    <button data-bg="white" class="bg-sw" style="background:#ffffff" title="纯白"></button>
+                    <button data-bg="stone" class="bg-sw" style="background:#eceae4" title="米灰"></button>
+                    <button data-bg="charcoal" class="bg-sw dark" style="background:#161615" title="炭黑"></button>
+                    <button data-bg="obsidian" class="bg-sw dark" style="background:#0c0b0a" title="底片黑"></button>
+                  </div>
+                </div>
+                <div class="frame-bg-row">
+                  <span class="export-fmt-label" data-i18n="accentDotLabel">标点</span>
+                  <div class="bg-swatches" data-accent-dot>
+                    <button data-dot="red" class="bg-sw active" style="background:#c44236" title="徕卡红"></button>
+                    <button data-dot="amber" class="bg-sw" style="background:#d97c2b" title="胶片橙"></button>
+                    <button data-dot="silver" class="bg-sw" style="background:#9a9a94" title="钛银灰"></button>
+                    <button data-dot="none" class="bg-sw" title="隐藏">×</button>
+                  </div>
+                </div>
+                <div class="frame-toggles frame-toggles-5">
+                  <button class="frame-chip active" data-frame-toggle="showCamera" data-i18n="toggleCamera">机型</button>
+                  <button class="frame-chip" data-frame-toggle="showLens" data-i18n="toggleLens">镜头</button>
+                  <button class="frame-chip active" data-frame-toggle="showExif" data-i18n="toggleExif">参数</button>
+                  <button class="frame-chip active" data-frame-toggle="showDate" data-i18n="toggleDate">日期</button>
+                  <button class="frame-chip active" data-frame-toggle="frameShadow" data-i18n="toggleShadow">阴影</button>
+                </div>
+                <div class="frame-fields">
+                  <label class="mini-field"><span data-i18n="customCameraLabel">拍摄机型（留空自动读 EXIF）</span><input id="fc-input-camera" maxlength="60" placeholder="FUJIFILM X-T5"></label>
+                  <div class="camera-presets" data-camera-presets>
+                    <button type="button" data-cam="FUJIFILM X-T5">Fuji X-T5</button>
+                    <button type="button" data-cam="RICOH GR III">GR III</button>
+                    <button type="button" data-cam="SONY α7 IV">Sony α7</button>
+                    <button type="button" data-cam="LEICA Q3">Leica Q3</button>
+                    <button type="button" data-cam="Nikon Zf">Nikon Zf</button>
+                    <button type="button" data-cam="Canon EOS R6">Canon R6</button>
+                    <button type="button" data-cam="iPhone 16 Pro">iPhone</button>
+                    <button type="button" data-cam="" data-i18n="autoExifChip">自动EXIF</button>
+                  </div>
+                  <label class="mini-field"><span data-i18n="customSpecsLabel">曝光参数（焦距 / 光圈 / 快门 / ISO）</span><input id="fc-input-specs" maxlength="70" placeholder="35mm  f/2.0  1/250s  ISO 400"></label>
+                  <label class="mini-field"><span data-i18n="customCaptionLabel">胶片字标 / 个人签名</span><input id="fc-input-caption" maxlength="60" placeholder="KODAK PORTRA 400"></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-bottom grade-bottom">
+            <div class="export-fmt-row">
+              <span class="export-fmt-label" data-i18n="photoFormat">导出格式</span>
+              <div class="mini-seg" data-photo-fmt>
+                <button data-fmt="jpg" class="active">JPG</button>
+                <button data-fmt="png">PNG</button>
+              </div>
+            </div>
+            <button id="sync-all-photos" class="sync-button" hidden></button>
+            <button id="export-photo-btn" class="export-button" disabled><span id="export-photo-label">导出照片</span><span class="export-arrow">↗</span></button>
+            <div class="grade-foot-links">
+              <button id="copy-photo-clip" class="single-export-link" disabled data-i18n="copyImageClip">复制成片到剪贴板</button>
+              <button id="export-single-link" class="single-export-link" hidden data-i18n="exportCurrentOnly">仅导出当前这一张</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: CUBE <-> XMP LUT Converter -->
+        <div id="panel-convert" class="inspector-pane" role="tabpanel" hidden>
+          <div id="selected-card" class="selected-card"><div class="empty-orb">◈</div><h3>尚未选择 LUT</h3><p>点选左侧预设或导入文件开始。</p></div>
+          <div class="rule"></div>
+          <div class="convert-head"><p class="side-label" data-i18n="conversion">转换</p></div>
+          <div class="format-flow"><div><small data-i18n="sourceFormat">源格式</small><strong id="source-format">—</strong></div><span class="flow-arrow">→</span><div><small data-i18n="targetFormat">输出格式</small><strong id="target-format">—</strong></div></div>
+          <label class="field-label" for="output-size"><span data-i18n="outputGrid">输出网格</span> <span id="size-hint">选择 LUT 后可设置</span></label>
+          <select id="output-size"><option value="16">16³ · 4,096</option><option value="17">17³ · 4,913</option><option value="25">25³ · 15,625</option><option value="32">32³ · 32,768</option><option value="33">33³ · 35,937</option><option value="64">64³ · 262,144</option><option value="65">65³ · 274,625</option></select>
+          <div id="xmp-options"><label class="field-label" for="group" data-i18n="xmpGroup">XMP 分组</label><input id="group" value="Profiles" maxlength="80"><label class="field-label" for="description"><span data-i18n="description">描述</span> <span data-i18n="optional">可选</span></label><textarea id="description" rows="2" maxlength="300" placeholder="记录这份风格的用途…" data-i18n-placeholder="descriptionPlaceholder"></textarea></div>
+          <div class="inspector-bottom">
+            <div class="bake-lut-box">
+              <span class="bake-lut-label" data-i18n="bakeRecipeTitle">烘焙当前调色为新 LUT</span>
+              <div class="bake-lut-actions">
+                <button id="bake-grade-xmp" class="subtle-action add-pill" data-i18n="bakeToXmp">导出 .XMP</button>
+                <button id="bake-grade-cube" class="subtle-action add-pill" data-i18n="bakeToCube">导出 .CUBE</button>
+              </div>
+            </div>
+            <button id="batch-convert-luts" class="sync-button" data-i18n="batchConvertLuts">批量转换多个 CUBE / XMP…</button>
+            <button id="export" class="export-button" disabled><span>选择 LUT 后可导出</span><span class="export-arrow">↗</span></button>
+            <p id="conversion-note">支持 CUBE 与含 RGBTable 的 XMP 相互转换。</p>
+          </div>
+        </div>
       </aside>
     </div>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Edit LUT metadata modal -->
+    <div id="edit-layer" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="edit-title" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="edit-title" data-i18n="editLutTitle">编辑 LUT 信息</h3>
+          <button id="edit-close" class="settings-close" aria-label="关闭">×</button>
+        </div>
+        <div class="edit-preview-row">
+          <img id="edit-thumb" class="edit-thumb" alt="">
+          <div class="edit-preview-meta">
+            <strong id="edit-meta-format">CUBE · 16³</strong>
+            <small id="edit-meta-file"></small>
+          </div>
+        </div>
+        <label class="field-label" for="edit-name" data-i18n="lutName">显示名称</label>
+        <input id="edit-name" maxlength="60">
+        <label class="field-label" for="edit-note"><span data-i18n="lutNote">风格备注</span> <span data-i18n="optional">可选</span></label>
+        <input id="edit-note" maxlength="80" data-i18n-placeholder="lutNotePlaceholder" placeholder="例如：街拍暖绿、柔和人像…">
+        <div class="modal-foot">
+          <button id="edit-cancel" class="tour-btn-ghost" data-i18n="cancel">取消</button>
+          <button id="edit-save" class="welcome-primary" data-i18n="save">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add LUT to Studio dock picker -->
+    <div id="picker-layer" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="picker-title" hidden>
+      <div class="modal-card picker-card">
+        <div class="modal-head">
+          <h3 id="picker-title" data-i18n="addToDockTitle">添加到工作台快捷栏</h3>
+          <button id="picker-close" class="settings-close" aria-label="关闭">×</button>
+        </div>
+        <div id="picker-list" class="picker-list"></div>
+        <div class="modal-foot">
+          <button id="picker-import" class="tour-btn-ghost" data-i18n="importNewLut">导入新 LUT…</button>
+          <button id="picker-done" class="welcome-primary" data-i18n="done">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- First-launch language welcome modal -->
+    <div id="welcome-layer" class="welcome-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+      <div class="welcome-card">
+        <div class="welcome-brand">
+          <img class="welcome-icon" src="app-icon.png?v=2" alt="" aria-hidden="true">
+          <span>CUBE TO XMP</span>
+        </div>
+        <h2 id="welcome-title" data-i18n="welcomeTitle">选择界面语言</h2>
+        <p class="welcome-sub" data-i18n="welcomeSub">随时可在右上角「设置」中更改。</p>
+        <div class="welcome-langs" data-welcome-lang>
+          <button data-lang="zh" class="active"><strong>简体中文</strong><small>Simplified Chinese</small></button>
+          <button data-lang="zh-TW"><strong>繁體中文</strong><small>Traditional Chinese</small></button>
+          <button data-lang="en"><strong>English</strong><small>English</small></button>
+          <button data-lang="ja"><strong>日本語</strong><small>Japanese</small></button>
+          <button data-lang="ko"><strong>한국어</strong><small>Korean</small></button>
+        </div>
+        <div class="welcome-foot">
+          <button id="welcome-skip" class="tour-btn-ghost" data-i18n="welcomeSkip">直接开始</button>
+          <button id="welcome-start" class="welcome-primary"><span data-i18n="welcomeStart">开始 3 步引导</span><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-step spotlight walkthrough -->
+    <div id="tour-layer" class="tour-layer" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+      <div id="tour-backdrop" class="tour-backdrop"></div>
+      <div id="tour-spotlight" class="tour-spotlight" aria-hidden="true"></div>
+      <div id="tour-card" class="tour-card">
+        <div class="tour-card-top">
+          <span id="tour-step-badge" class="tour-step-badge">01 / 03</span>
+          <button id="tour-skip" class="tour-skip" data-i18n="tourSkip">跳过</button>
+        </div>
+        <h3 id="tour-title"></h3>
+        <p id="tour-body"></p>
+        <div class="tour-card-foot">
+          <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+          <div class="tour-actions">
+            <button id="tour-prev" class="tour-btn-ghost" data-i18n="tourPrev">上一步</button>
+            <button id="tour-next" class="tour-btn-primary"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drag-and-drop overlay -->
+    <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+      <div class="drop-card">
+        <div class="empty-aperture" aria-hidden="true">
+          <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><path d="M18 3l6.5 11.2M31 10.5H18M31 25.5L24.5 14.3M18 33l-6.5-11.2M5 25.5H18M5 10.5l6.5 11.2"/></svg>
+        </div>
+        <strong data-i18n="dropTitle">松开即可导入照片或 LUT</strong>
+        <span data-i18n="dropSub">支持多张照片、整个文件夹以及 .CUBE / .XMP 文件</span>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"><span id="toast-msg"></span><button id="toast-action" class="toast-action" hidden></button></div>
   </div>
+  <script src="gpu_grader.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
