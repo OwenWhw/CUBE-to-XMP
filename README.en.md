@@ -1,114 +1,117 @@
 # CUBE TO XMP
 
-**Offline 3D LUT Bidirectional Converter × 120fps WebGL2 Film Grading Studio**
+**Convert `.CUBE` and `.XMP` LUTs in both directions — or grade photos with real-time film looks and EXIF frames.**
 
-CUBE TO XMP is a local-first desktop studio built for photographers and colorists. It combines two seamless workflows in one lightweight app: **lossless single & batch `.CUBE` ↔ `.XMP` 3D LUT conversion**, and a **real-time WebGL2 photo grading & batch film-frame studio** with 6-band HSL, split toning, halation, EXIF watermark frames, and recipe baking.
+Free, portable, and 100% offline. Your photos and LUT files stay on your computer and are never uploaded anywhere.
 
-Everything runs 100% locally on your computer — your photos and LUTs never leave your device.
+[Download Latest v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Older Versions & Checksums](docs/DOWNLOADS.md) · [简体中文](README.md)
 
-[Download Latest v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Platforms & Older Versions](docs/DOWNLOADS.md) · [简体中文](README.md) · [v3.0.0 Release Notes](docs/RELEASE_v3.0.0.md)
-
-![CUBE TO XMP Darkroom Studio: real-time WebGL2 split comparison, live RGB histogram, and fixed 3:2 film dock](docs/images/studio.png)
+![CUBE TO XMP Darkroom Studio: drag the divider to compare original and graded results in real time](docs/images/studio.png)
 
 ---
 
-## Key Features
+## What You Can Do
 
-### 1. Effortless CUBE ↔ XMP Conversion (Single & Batch)
+### 1. Convert LUTs in Seconds (CUBE ↔ XMP)
+Have `.CUBE` LUTs from DaVinci Resolve or online packs that you want to use in Lightroom / Photoshop Camera Raw — or `.XMP` profiles you want to turn back into `.CUBE`?
 
-Smart intent routing makes pure LUT conversion frictionless: when opened without photos, the right inspector defaults directly to **Convert**, ready to import or drag-and-drop `.CUBE` / `.XMP` files for instant export.
+![Pure LUT conversion view: drag and drop LUTs and export directly from the right panel](docs/images/studio-convert.png)
 
-![Format Conversion workspace: dual-entry start canvas, compact swatch spec header, and CUBE to XMP converter](docs/images/studio-convert.png)
-
-- **Bidirectional 3D LUT Conversion**: Convert between standard `.CUBE` (2³–65³, 0–1 domain) and Adobe Lightroom / Camera Raw `.XMP` profiles with `RGBTable`.
-- **Custom Grid Resampling & Metadata**: Output grids from `16³` to `65³` (XMP capped at `32³` with trilinear resampling), plus custom XMP profile group and description.
-- **Instant Swatch Preview Without Photos**: Compact 3:2 color calibration swatches let you evaluate any LUT's tonal curve and color cast even with no photo loaded.
-- **Batch LUT Converter**: Select multiple `.CUBE` / `.XMP` files at once and convert the entire set into an output folder in one click.
-- **Bake Custom Grades to LUT**: Turn your active LUT + tone, HSL, and split-toning edits into a brand-new `.CUBE` or `.XMP` LUT file for Lightroom, DaVinci Resolve, or Premiere.
+- **Ready right on launch**: With no photo loaded, the right panel automatically opens to **Convert** — just drop a `.CUBE` or `.XMP` file and export.
+- **Batch conversion**: Select a whole folder of LUTs and convert them all in one click.
+- **Preview looks without a photo**: Built-in color swatch cards show each LUT's tonal curve and color cast immediately.
+- **Save your own edits as a new LUT**: Bake your active LUT plus your tone and color tweaks into a brand-new `.CUBE` or `.XMP` file.
 
 ---
 
-### 2. Real-Time 120fps WebGL2 Photo Grading & Batch Export
+### 2. Grade Photos in Real Time & Batch Export
+Drop in your own photos to test LUTs, fine-tune the look, and export full-resolution images:
 
-Powered by a custom WebGL2 fragment shader for zero-lag editing, paired with a 1:1 full-resolution Python/Pillow export pipeline.
-
-- **Light & Tone**: LUT strength, Exposure, Contrast, Highlights, Shadows, Whites, Blacks, plus a live 3-channel RGB histogram.
-- **Pro Color & Film Look**: Temperature, Tint, Vibrance, Saturation, **6-Band Selective HSL** (Red / Orange / Yellow / Green / Blue / Purple), **Split Toning**, Sharpen, **Film Halation**, **Lens Fringe (Chromatic Aberration)**, Fade, Vignette, and Film Grain.
-- **✦ Smart Auto-Grade**: Analyzes luminance headroom, shadow depth, and white balance cast to gently optimize photos while protecting highlights and preserving mood.
-- **Crop, Rotate & Flip**: Aspect presets (`Original`, `1:1`, `4:5`, `3:4`, `3:2`, `16:9`, `2.39:1`), 90° rotation, and horizontal/vertical flip.
-- **Batch Photo Library & Recipes**: Import multiple photos or full folders via dialog or drag-and-drop, manage them in the **Photo Library**, sync grades across selected shots, save reusable custom recipes, undo/redo (`Ctrl+Z`/`Ctrl+Y`), copy graded photos directly to clipboard (`Ctrl+Shift+C`), or batch export at full resolution.
-
----
-
-### 3. 11 Photorealistic Film & EXIF Watermark Frames
-
-Automatically extracts camera model, lens, focal length, aperture, shutter speed, ISO, and capture date from photo EXIF/XMP metadata:
-
-![Film & EXIF frames: Darkroom frame with camera model, exposure specs, and Leica red dot accent](docs/images/studio-frame.png)
-
-- **11 Built-in Styles**: None, Classic Border, Gallery Mat, Polaroid, EXIF White, Darkroom Black, 35mm Film Sprockets, 120 Medium Format, Frosted Glass, Cinema Letterbox, and Retro Date Stamp.
-- **Deep Customization**: Frame width, corner roundness, font scale, 6 frame backdrops, accent dot colors (Leica Red / Film Amber / Titanium Silver / Hidden), recessed photo shadow, camera quick-presets, and click-to-edit text right on the preview.
+- **Smooth real-time preview**: GPU-accelerated sliders, split before/after comparison, and hold-`Space` to peek the original.
+- **Complete everyday grading tools**:
+  - **Light**: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, plus a live RGB histogram.
+  - **Color**: Temperature, Tint, Vibrance, Saturation, 6-band HSL (Red / Orange / Yellow / Green / Blue / Purple), and Split Toning.
+  - **Film texture**: Sharpen, Halation glow, subtle chromatic aberration, Fade, Vignette, and Grain.
+  - **✦ One-click Auto**: Gently balances brightness, shadows, and color cast while protecting highlights.
+- **Crop, rotate & flip**: Quick aspect ratios (`1:1`, `4:5`, `3:4`, `3:2`, `16:9`, `2.39:1`), 90° rotate, and mirror flip.
+- **Batch photo library**: Import multiple shots or an entire folder, sync your look across selected photos, and export them all at full resolution — or press `Ctrl+Shift+C` to copy the graded photo straight to your clipboard.
 
 ---
 
-### 4. Contact-Sheet LUT Library & Multi-Language Desktop UX
+### 3. Add Film & Camera EXIF Frames
+Choose from **11 built-in frame styles** that automatically read your camera model, lens, focal length, aperture, shutter speed, ISO, and date:
 
-![LUT Library: crisp 3:2 contact-sheet previews with pinning and metadata editing](docs/images/library.png)
+![Film & EXIF frames: camera model, exposure info, and customizable accent dot](docs/images/studio-frame.png)
 
-- **6 Built-in Film-Inspired Looks**: `Astia`, `Classic Chrome`, `Classic Negative`, `Monochrome`, `Provia`, and `Velvia`, plus unlimited local `.CUBE` / `.XMP` imports with custom names, notes, and up to 24 pinned favorites.
-- **Fixed 3:2 Multi-Row Film Dock**: Switch cleanly across *Pinned / All / Imported* with zero layout shift; drag the dock handle upward to reveal more rows (never stretching thumbnails), or enter **Edit** mode for 2D drag-to-reorder.
-- **5 Languages & Dual Themes**: Simplified Chinese, Traditional Chinese, English, Japanese, and Korean; Paper Light & Darkroom Dark themes; 3 stage backdrops; Focus Canvas (`F`); customizable export preferences; and a 4-step interactive spotlight guide.
+- **11 styles**: Classic Border, Gallery Mat, Polaroid, EXIF White, Darkroom Black, 35mm Film Sprockets, 120 Medium Format, Frosted Glass, Cinema Letterbox, and Retro Date Stamp.
+- **Easy to customize**: Adjust border thickness, corner radius, text size, backdrop color, accent dot, or click any text right on the preview to edit it.
+
+---
+
+### 4. Keep Your LUT Library Organized
+
+![LUT library: browse built-in and imported looks with large 3:2 previews](docs/images/library.png)
+
+- **6 built-in film-inspired looks**: Astia, Classic Chrome, Classic Negative, Monochrome, Provia, and Velvia.
+- **Local library**: Import as many `.CUBE` / `.XMP` files as you like, search, rename, add notes, pin up to 24 favorites to the studio dock, and drag to reorder them.
+- **Comfortable desktop UX**: 5 languages (Simplified Chinese, Traditional Chinese, English, Japanese, Korean), Light & Darkroom themes, and a quick 4-step walkthrough on first launch.
 
 ---
 
 ## Download & Run
 
-Download the portable archive for your OS from the [v3.0.0 release page](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0):
+No Python setup required — grab the ZIP for your system on the [v3.0.0 release page](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0):
 
-| System | Download | How to run |
+| System | Download | How to open |
 | --- | --- | --- |
-| **Windows x64** | `CUBE-TO-XMP-v3.0.0-windows-x64.zip` | Extract all files and launch `CUBE-TO-XMP.exe` (keep `_internal` beside it; requires Edge WebView2 Runtime). |
-| **macOS Apple silicon** | `CUBE-TO-XMP-v3.0.0-macos-arm64.zip` | Extract and open `CUBE-TO-XMP.app`. |
-| **macOS Intel** | `CUBE-TO-XMP-v3.0.0-macos-x64.zip` | Extract and open `CUBE-TO-XMP.app`. |
-| **Linux x64** | `CUBE-TO-XMP-v3.0.0-linux-x64.zip` | Extract and run `CUBE-TO-XMP/CUBE-TO-XMP` (built on Ubuntu 24.04). |
+| **Windows** | `CUBE-TO-XMP-v3.0.0-windows-x64.zip` | Extract the full folder and run `CUBE-TO-XMP.exe` (keep `_internal` next to it). |
+| **Mac (Apple Silicon)** | `CUBE-TO-XMP-v3.0.0-macos-arm64.zip` | Extract and open `CUBE-TO-XMP.app`. |
+| **Mac (Intel)** | `CUBE-TO-XMP-v3.0.0-macos-x64.zip` | Extract and open `CUBE-TO-XMP.app`. |
+| **Linux (Ubuntu 24.04)** | `CUBE-TO-XMP-v3.0.0-linux-x64.zip` | Extract and run `CUBE-TO-XMP/CUBE-TO-XMP`. |
 
-macOS builds are unsigned and unnotarized, so macOS may ask for confirmation on first launch. Verify checksums using `SHA256SUMS.txt`. See [Downloads & Previous Versions](docs/DOWNLOADS.md).
+> **macOS note**: The app is unsigned, so macOS may ask you to confirm opening it under *System Settings → Privacy & Security* the first time.
 
 ---
 
-## Keyboard Shortcuts
+## Handy Shortcuts
 
 | Shortcut | Action |
 | --- | --- |
-| `Space` (hold) | Peek original photo |
-| `F` | Toggle Focus Canvas mode |
+| Hold `Space` | Peek original photo |
+| `F` | Focus mode (hide sidebars and dock) |
 | `0` | Reset zoom to 100% |
-| `←` / `→` | Previous / next photo in batch queue |
-| `Ctrl+Z` / `Ctrl+Y` | Undo / redo grading adjustments |
-| `Ctrl+C` / `Ctrl+V` | Copy / paste LUT & grading recipe |
-| `Ctrl+Shift+C` | Copy graded photo to system clipboard |
-| `Ctrl+O` / `Ctrl+P` | Import LUT / Import photos |
-| `Ctrl+S` | Export graded photo or converted LUT |
+| `←` / `→` | Previous / next photo |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| `Ctrl+C` / `Ctrl+V` | Copy / paste grading recipe |
+| `Ctrl+Shift+C` | Copy graded photo to clipboard |
+| `Ctrl+S` | Export photo or LUT |
 
 ---
 
-## Run From Source
+## FAQ
 
-Requires Python 3.12 (zero NumPy dependency):
+- **Why can't some `.XMP` files be converted to `.CUBE`?**
+  Lightroom uses `.XMP` for two different things: camera profiles containing a 3D `RGBTable` (convertible), and ordinary slider presets that only store adjustment numbers (not a LUT, so not convertible).
+- **Which `.CUBE` files are supported?**
+  Standard 3D LUTs (`2³–65³`, domain `0–1`). 1D LUTs are not supported. When exporting `.XMP`, grids larger than `32³` are automatically resampled to `32³` per Adobe's format limit.
+- **If I delete the original file, do I lose my imported LUT?**
+  No — imported LUTs are copied into your local library folder (accessible anytime from *Settings → LUT library*).
+
+---
+
+<details>
+<summary><b>Developers: Run & Build From Source</b></summary>
+
+Requires Python 3.12 (no NumPy required):
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe cube_to_xmp.py --dev
-```
-
-Run tests & build portable package:
-
-```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-.\.venv\Scripts\python.exe cube_to_xmp.py --self-test
-.\.venv\Scripts\python.exe tests\smoke_web_ui.py
 .\.venv\Scripts\python.exe build.py
 ```
 
-[MIT License](LICENSE) · [v3.0.0 Release Notes](docs/RELEASE_v3.0.0.md)
+</details>
+
+[MIT License](LICENSE) · [v3.0.0 Release Notes](docs/RELEASE_v3.0.0.md) · [All Downloads](docs/DOWNLOADS.md)
