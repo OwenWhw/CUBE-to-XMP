@@ -90,8 +90,12 @@ html.lenis, html.lenis body {
 body {
   background-color: var(--color-bg);
   color: var(--color-ink);
-  overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
+}
+
+main {
+  padding-top: calc(var(--nav-height) + env(safe-area-inset-top));
 }
 
 /* Subtle analog darkroom film grain overlay (pure CSS, zero GPU cost) */
@@ -346,8 +350,10 @@ summary:focus-visible,
    Header / Sticky Navigation
    ========================================================================== */
 .site-header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 60;
   height: auto;
   min-height: calc(var(--nav-height) + env(safe-area-inset-top));
@@ -358,14 +364,14 @@ summary:focus-visible,
   border-bottom: 1px solid var(--color-outline-variant);
 }
 
-/* Shield iOS Safari status-bar / rubber-band area above sticky header */
+/* Shield iOS Safari status-bar / rubber-band area above fixed header */
 .site-header::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 100%;
-  height: 80px;
+  height: 100px;
   background: #0c0c0e;
   pointer-events: none;
 }
@@ -2376,6 +2382,12 @@ summary:focus-visible,
     padding: 40px 0 44px;
   }
 
+  .site-header {
+    background: #0c0c0e;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .header-inner {
     padding: 0 16px;
     gap: 8px;
@@ -2556,6 +2568,23 @@ summary:focus-visible,
 
   .film-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cta-banner-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  .cta-banner-actions > :first-child {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .cta-banner-actions > .btn {
+    width: 100%;
+    padding: 0 12px;
   }
 
   .stage-hint {
