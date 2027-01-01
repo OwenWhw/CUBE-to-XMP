@@ -174,6 +174,7 @@
         "macos-arm64": "免费下载 macOS (M 芯片)",
         "macos-x64": "免费下载 macOS (Intel)",
         "linux-x64": "免费下载 Linux 版",
+        mobile: "获取桌面版 (Win / Mac / Linux)",
       },
     },
 
@@ -314,6 +315,7 @@
         "macos-arm64": "免費下載 macOS (M 晶片)",
         "macos-x64": "免費下載 macOS (Intel)",
         "linux-x64": "免費下載 Linux 版",
+        mobile: "取得桌面版 (Win / Mac / Linux)",
       },
     },
 
@@ -454,6 +456,7 @@
         "macos-arm64": "Download for macOS (Apple Silicon)",
         "macos-x64": "Download for macOS (Intel)",
         "linux-x64": "Download for Linux",
+        mobile: "Get Desktop App (Win / Mac / Linux)",
       },
     },
 
@@ -594,6 +597,7 @@
         "macos-arm64": "macOS (Apple Silicon) を無料DL",
         "macos-x64": "macOS (Intel) を無料DL",
         "linux-x64": "Linux 版を無料ダウンロード",
+        mobile: "デスクトップ版を入手 (Win / Mac / Linux)",
       },
     },
 
@@ -734,6 +738,7 @@
         "macos-arm64": "macOS (Apple Silicon) 무료 다운로드",
         "macos-x64": "macOS (Intel) 무료 다운로드",
         "linux-x64": "Linux 무료 다운로드",
+        mobile: "데스크톱 앱 받기 (Win / Mac / Linux)",
       },
     },
   };
@@ -757,47 +762,65 @@
   function detectOS() {
     const ua = navigator.userAgent || "";
     const plat = navigator.platform || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(plat) && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    if (isIOS || isAndroid) return "mobile";
     if (/Mac/i.test(plat) || /Mac OS X/i.test(ua)) return "macos-arm64";
-    if (/Linux/i.test(plat) && !/Android/i.test(ua)) return "linux-x64";
+    if (/Linux/i.test(plat)) return "linux-x64";
     return "windows-x64";
   }
 
   function updatePrimaryDownloadButton() {
     const heroBtn = document.getElementById("hero-primary-dl");
     const heroLabel = document.getElementById("hero-dl-label");
+    const qcDlBtn = document.getElementById("qc-desktop-dl");
+    const qcDlLabel = document.getElementById("qc-desktop-dl-label");
     const dict = I18N[state.lang] || I18N.zh;
     const osKey = state.detectedOs;
+    const isMobile = osKey === "mobile";
 
     if (heroLabel && dict.os_cta[osKey]) {
       heroLabel.textContent = `${dict.os_cta[osKey]} (${state.version})`;
     }
-    if (heroBtn && state.releaseAssets[osKey]) {
-      heroBtn.href = state.releaseAssets[osKey];
+    if (heroBtn) {
+      if (isMobile) {
+        heroBtn.href = "#download";
+        heroBtn.removeAttribute("target");
+        heroBtn.removeAttribute("rel");
+      } else if (state.releaseAssets[osKey]) {
+        heroBtn.href = state.releaseAssets[osKey];
+        heroBtn.target = "_blank";
+        heroBtn.rel = "noopener noreferrer";
+      }
     }
 
-    const qcDlBtn = document.getElementById("qc-desktop-dl");
-    const qcDlLabel = document.getElementById("qc-desktop-dl-label");
-    if (qcDlBtn && state.releaseAssets[osKey]) {
-      qcDlBtn.href = state.releaseAssets[osKey];
-      qcDlBtn.target = "_blank";
-      qcDlBtn.rel = "noopener noreferrer";
+    if (qcDlBtn) {
+      if (isMobile) {
+        qcDlBtn.href = "#download";
+        qcDlBtn.removeAttribute("target");
+        qcDlBtn.removeAttribute("rel");
+      } else if (state.releaseAssets[osKey]) {
+        qcDlBtn.href = state.releaseAssets[osKey];
+        qcDlBtn.target = "_blank";
+        qcDlBtn.rel = "noopener noreferrer";
+      }
     }
     if (qcDlLabel && dict.qc_upsell_cta) {
       qcDlLabel.textContent = `${dict.qc_upsell_cta} (${state.version})`;
     }
 
     document.querySelectorAll(".dl-card").forEach((card) => {
-      card.classList.toggle("recommended", card.dataset.os === osKey);
+      card.classList.toggle("recommended", !isMobile && card.dataset.os === osKey);
     });
 
-    // Dynamically show the OTHER 3 platforms in the hero quick-links row
+    // Dynamically show the OTHER 3 platforms (or main 3 platforms on mobile)
     const allOs = [
       { key: "windows-x64", label: "Windows x64" },
       { key: "macos-arm64", label: "macOS M1–M4" },
       { key: "macos-x64", label: "macOS Intel" },
       { key: "linux-x64", label: "Linux" },
     ];
-    const others = allOs.filter((item) => item.key !== osKey);
+    const others = isMobile ? allOs.filter((item) => item.key !== "macos-x64") : allOs.filter((item) => item.key !== osKey);
     const jumpLinks = Array.from(document.querySelectorAll(".hero-platforms [data-jump-os]"));
     jumpLinks.forEach((link, idx) => {
       if (others[idx]) {
