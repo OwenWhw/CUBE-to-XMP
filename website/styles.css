@@ -141,14 +141,15 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
-/* Scroll Progress Hairline */
+/* Scroll Progress Hairline (docked along header bottom edge) */
 .scroll-progress {
-  position: fixed;
-  top: 0;
+  position: absolute;
   left: 0;
+  right: 0;
+  bottom: -1px;
   width: 100%;
   height: 2px;
-  z-index: 100;
+  z-index: 65;
   background: transparent;
   pointer-events: none;
 }
@@ -348,15 +349,29 @@ summary:focus-visible,
   position: sticky;
   top: 0;
   z-index: 60;
-  height: var(--nav-height);
-  background: rgba(12, 12, 14, 0.88);
+  height: auto;
+  min-height: calc(var(--nav-height) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  background: rgba(12, 12, 14, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-outline-variant);
 }
 
+/* Shield iOS Safari status-bar / rubber-band area above sticky header */
+.site-header::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 80px;
+  background: #0c0c0e;
+  pointer-events: none;
+}
+
 .header-inner {
-  height: 100%;
+  height: var(--nav-height);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -693,7 +708,7 @@ summary:focus-visible,
 .mobile-drawer {
   display: flex;
   position: fixed;
-  top: var(--nav-height);
+  top: calc(var(--nav-height) + env(safe-area-inset-top));
   left: 0;
   right: 0;
   background: #0c0c0e;
@@ -2434,16 +2449,26 @@ summary:focus-visible,
     background: #0c0c0e;
   }
 
+  .stage-lut-bar {
+    padding: 10px 12px;
+  }
+
   .lut-pills {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    gap: 8px;
+    gap: 6px;
   }
 
   .lut-pill {
     justify-content: flex-start;
     min-height: 38px;
+    padding: 6px 9px;
+    gap: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .app-monitor::before {
@@ -2494,9 +2519,13 @@ summary:focus-visible,
 
   .back-to-top {
     right: 16px;
-    bottom: 18px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
     width: 42px;
     height: 42px;
+  }
+
+  .site-footer {
+    padding: 36px 0 calc(112px + env(safe-area-inset-bottom));
   }
 
   .toast {

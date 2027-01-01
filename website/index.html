@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CUBE TO XMP — 免费开源 .CUBE ↔ .XMP 双向互转、暗房 LUT 调色与 EXIF 胶片相框</title>
   <meta name="description" content="免费、开源、免安装、100% 纯本地运行的桌面软件。支持达芬奇与相机 .CUBE 和 Lightroom / Photoshop .XMP 双向互转、GPU 实时胶片调色、11 款 EXIF 胶片相框水印与本地 LUT 资料库。">
   <meta name="keywords" content="CUBE转XMP,XMP转CUBE,LUT转换器,Lightroom配置文件,Camera Raw LUT,胶片相框水印,EXIF边框,富士胶片模拟,免费开源调色软件,CUBE TO XMP">
@@ -25,14 +25,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
-  <!-- Scroll progress hairline -->
-  <div class="scroll-progress" aria-hidden="true">
-    <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
-  </div>
-
   <!-- Custom Darkroom Viewfinder Scrollbar -->
   <div class="custom-scrollbar" id="custom-scrollbar" aria-hidden="true">
     <div class="scrollbar-track" id="scrollbar-track">
@@ -101,6 +96,10 @@
           </svg>
         </button>
       </div>
+    </div>
+    <!-- Scroll progress hairline docked cleanly on header bottom border -->
+    <div class="scroll-progress" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
     </div>
   </header>
 
@@ -814,7 +813,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
-  <script defer src="lut-codec.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer src="lut-codec.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
 </body>
 </html>
