@@ -1,0 +1,32 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name your-domain.com;
+
+    root /var/www/cube-to-xmp;
+    index index.html;
+
+    # Gzip compression for fast loading
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    # Long cache for static image assets
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Moderate cache for CSS/JS
+    location ~* \.(css|js)$ {
+        expires 7d;
+        add_header Cache-Control "public";
+    }
+
+    # Always serve fresh HTML
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}

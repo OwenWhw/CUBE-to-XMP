@@ -4,7 +4,7 @@
 
 Free, portable, and 100% offline. Your photos and LUT files stay on your computer and are never uploaded anywhere.
 
-[Download Latest v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Older Versions & Checksums](docs/DOWNLOADS.md) · [简体中文](README.md)
+[**Official Website & Online Tryout**](https://owenwhw.github.io/CUBE-to-XMP/?lang=en) · [Download Latest v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Older Versions & Checksums](docs/DOWNLOADS.md) · [简体中文](README.md)
 
 ![CUBE TO XMP Darkroom Studio: drag the divider to compare original and graded results in real time](docs/images/studio.png)
 

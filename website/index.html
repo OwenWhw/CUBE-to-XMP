@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CUBE TO XMP — 免费开源 .CUBE ↔ .XMP 双向互转、暗房 LUT 调色与 EXIF 胶片相框</title>
+  <meta name="description" content="免费、开源、免安装、100% 纯本地运行的桌面软件。支持达芬奇与相机 .CUBE 和 Lightroom / Photoshop .XMP 双向互转、GPU 实时胶片调色、11 款 EXIF 胶片相框水印与本地 LUT 资料库。">
+  <meta name="keywords" content="CUBE转XMP,XMP转CUBE,LUT转换器,Lightroom配置文件,Camera Raw LUT,胶片相框水印,EXIF边框,富士胶片模拟,免费开源调色软件,CUBE TO XMP">
+  <meta name="theme-color" content="#0C0C0E">
+
+  <!-- Open Graph / Social Share Card -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://owenwhw.github.io/CUBE-to-XMP/">
+  <meta property="og:title" content="CUBE TO XMP — 把 .CUBE 与 .XMP 自由互转，顺手把照片调出胶片感">
+  <meta property="og:description" content="免费开源 · 免安装 · 100% 纯本地运行。双向 3D LUT 转换 + GPU 暗房调色台 + 11 款 EXIF 胶片相框，支持 Windows / macOS / Linux。">
+  <meta property="og:image" content="https://owenwhw.github.io/CUBE-to-XMP/assets/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CUBE TO XMP — Bidirectional .CUBE ↔ .XMP &amp; Offline Film Darkroom">
+  <meta name="twitter:description" content="Free, open-source, 100% offline desktop app for 3D LUT conversion, real-time GPU film grading, and 11 EXIF camera frames.">
+  <meta name="twitter:image" content="https://owenwhw.github.io/CUBE-to-XMP/assets/og-cover.jpg">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Scroll progress hairline -->
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+  </div>
+
+  <!-- Custom Darkroom Viewfinder Scrollbar -->
+  <div class="custom-scrollbar" id="custom-scrollbar" aria-hidden="true">
+    <div class="scrollbar-track" id="scrollbar-track">
+      <div class="scrollbar-thumb" id="scrollbar-thumb">
+        <span class="scrollbar-thumb-dot"></span>
+        <span class="scrollbar-readout" id="scrollbar-readout">00%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-link" aria-label="CUBE TO XMP Home">
+        <img src="assets/icon.png" alt="CUBE TO XMP Logo" class="brand-icon" width="30" height="30">
+        <span class="brand-name">CUBE TO XMP</span>
+        <span class="version-badge" data-release-version>v3.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#convert" data-i18n="nav_convert">格式转换</a>
+        <a href="#grading" data-i18n="nav_grading">暗房调色</a>
+        <a href="#frames" data-i18n="nav_frames">胶片相框</a>
+        <a href="#library" data-i18n="nav_library">LUT 资料库</a>
+        <a href="#download" data-i18n="nav_download">下载</a>
+        <a href="#faq" data-i18n="nav_faq">常见问题</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-picker" id="lang-picker">
+          <button id="lang-toggle" class="lang-toggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Switch Language">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <span id="lang-current-label">简体中文</span>
+            <svg class="lang-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="lang-menu" id="lang-menu" role="listbox" aria-label="Language options">
+            <button type="button" class="lang-option active" role="option" aria-selected="true" data-lang="zh"><span>简体中文</span><span class="lang-code">ZH</span></button>
+            <button type="button" class="lang-option" role="option" aria-selected="false" data-lang="zh-TW"><span>繁體中文</span><span class="lang-code">TW</span></button>
+            <button type="button" class="lang-option" role="option" aria-selected="false" data-lang="en"><span>English</span><span class="lang-code">EN</span></button>
+            <button type="button" class="lang-option" role="option" aria-selected="false" data-lang="ja"><span>日本語</span><span class="lang-code">JA</span></button>
+            <button type="button" class="lang-option" role="option" aria-selected="false" data-lang="ko"><span>한국어</span><span class="lang-code">KO</span></button>
+          </div>
+        </div>
+
+        <a href="https://github.com/OwenWhw/CUBE-to-XMP" target="_blank" rel="noopener noreferrer" class="gh-pill" aria-label="GitHub Repository">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span class="gh-label">GitHub</span>
+          <span class="gh-star-count" id="gh-stars" hidden>★ —</span>
+        </a>
+
+        <a href="#download" class="btn btn-primary btn-sm" data-i18n="nav_cta">免费下载</a>
+
+        <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile Navigation">
+    <a href="#convert" data-i18n="nav_convert">格式转换</a>
+    <a href="#grading" data-i18n="nav_grading">暗房调色</a>
+    <a href="#frames" data-i18n="nav_frames">胶片相框</a>
+    <a href="#library" data-i18n="nav_library">LUT 资料库</a>
+    <a href="#download" data-i18n="nav_download">下载</a>
+    <a href="#faq" data-i18n="nav_faq">常见问题</a>
+  </nav>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero-section section-border">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow hero-anim">
+              <span class="shutter-dot pulse" aria-hidden="true"></span>
+              <span data-i18n="hero_eyebrow">免费开源 · 免安装 · 100% 纯本地运行</span>
+            </div>
+            <h1 class="hero-title hero-anim" data-i18n="hero_title">
+              把 .CUBE 与 .XMP 自由互转，顺手把照片调出胶片感。
+            </h1>
+            <p class="hero-sub hero-anim" data-i18n="hero_sub">
+              达芬奇 / 相机 LUT 一键导入 Lightroom 与 Photoshop，也内置 GPU 暗房调色台与 11 款 EXIF 胶片相框。照片与私有滤镜全程留在本地，绝不上传服务器。
+            </p>
+          </div>
+
+          <div class="hero-cta-col hero-anim">
+            <div class="hero-cta-stack">
+              <a id="hero-primary-dl" href="https://github.com/OwenWhw/CUBE-to-XMP/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg hero-btn-full">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span id="hero-dl-label" data-i18n="hero_cta_win">免费下载 Windows 版 (v3.0.0)</span>
+              </a>
+              <div class="hero-cta-subrow">
+                <a href="#quick-converter" class="btn btn-secondary btn-md hero-btn-half">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 3l4 4-4 4"/>
+                    <path d="M3 7h18"/>
+                    <path d="M7 21l-4-4 4-4"/>
+                    <path d="M21 17H3"/>
+                  </svg>
+                  <span data-i18n="hero_cta_try">在线快速试转</span>
+                </a>
+                <a href="https://github.com/OwenWhw/CUBE-to-XMP" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-md hero-btn-half" data-i18n="hero_cta_gh">
+                  GitHub 开源仓库
+                </a>
+              </div>
+            </div>
+            <div class="hero-platforms">
+              <a href="#download" data-jump-os="macos-arm64">macOS M1–M4</a>
+              <span aria-hidden="true">·</span>
+              <a href="#download" data-jump-os="macos-x64">macOS Intel</a>
+              <span aria-hidden="true">·</span>
+              <a href="#download" data-jump-os="linux-x64">Linux</a>
+              <span aria-hidden="true">·</span>
+              <button type="button" id="share-btn" class="text-link-mono" data-i18n="share_btn">分享网页</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Darkroom Comparison Stage (defaults to Desktop UI Showcase) -->
+        <div class="studio-stage is-app-view hero-stage-anim" id="hero-stage">
+          <div class="stage-topbar">
+            <div class="stage-status">
+              <span class="shutter-dot" aria-hidden="true"></span>
+              <span id="stage-status-text" data-i18n="stage_status_app">桌面暗房工作台 · CUBE TO XMP 实机界面</span>
+            </div>
+
+            <div class="stage-mode-switch" role="tablist" aria-label="Stage view mode">
+              <button type="button" class="mode-tab active" data-stage-mode="app" role="tab" aria-selected="true" data-i18n="mode_app">完整桌面工作台</button>
+              <button type="button" class="mode-tab" data-stage-mode="compare" role="tab" aria-selected="false" data-i18n="mode_compare">实时对比体验</button>
+            </div>
+
+            <span class="stage-meta" id="stage-meta-label">1400 × 933 · Classic Negative · 100%</span>
+          </div>
+
+          <!-- Unified Fixed-Aspect Stage Box (zero layout shift on mode switch) -->
+          <div class="stage-canvas-box">
+            <!-- Interactive Before / After Slider -->
+            <div class="compare-viewport" id="compare-viewport" tabindex="0" role="slider" aria-label="Before and After LUT Comparison" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <!-- After (Graded) Layer -->
+              <div class="compare-layer">
+                <img id="compare-after-img" src="assets/lut-classic-negative.jpg?v=2" alt="Graded photo rendered with CUBE TO XMP LUT engine" draggable="false">
+              </div>
+              <!-- Before (Original) Clipped Layer -->
+              <div class="compare-layer compare-before-clip" id="compare-before-clip">
+                <img src="assets/sample-original.jpg?v=2" alt="Original ungraded landscape photograph" draggable="false">
+              </div>
+
+              <span class="compare-tag left" data-i18n="tag_original">原片 · ORIGINAL</span>
+              <span class="compare-tag right" id="compare-after-tag">Classic Negative</span>
+
+              <div class="compare-handle" id="compare-handle" aria-hidden="true">
+                <div class="compare-knob">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="8 7 3 12 8 17"/>
+                    <polyline points="16 7 21 12 16 17"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Full Desktop App View (crossfades in place without shifting height) -->
+            <div class="stage-app-view" aria-hidden="false">
+              <img src="assets/studio.webp?v=3" alt="CUBE TO XMP Darkroom Desktop Workspace" draggable="false">
+            </div>
+          </div>
+
+          <!-- 6 Built-in Film LUT Selector -->
+          <div class="stage-lut-bar">
+            <div class="lut-pills" id="hero-lut-pills" role="group" aria-label="Built-in Film LUTs">
+              <button type="button" class="lut-pill active" data-lut="classic-negative" data-lut-name="Classic Negative">
+                <span class="lut-swatch" style="background: linear-gradient(135deg, #3c5449, #c4885a);"></span>
+                <span>Classic Negative</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="classic-chrome" data-lut-name="Classic Chrome">
+                <span class="lut-swatch" style="background: linear-gradient(135deg, #4b5c66, #a89984);"></span>
+                <span>Classic Chrome</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="astia" data-lut-name="Astia">
+                <span class="lut-swatch" style="background: linear-gradient(135deg, #7f9c9f, #d7b29c);"></span>
+                <span>Astia</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="provia" data-lut-name="Provia">
+                <span class="lut-swatch" style="background: linear-gradient(135deg, #4f799e, #a9b27a);"></span>
+                <span>Provia</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="velvia" data-lut-name="Velvia">
+                <span class="lut-swatch" style="background: linear-gradient(135deg, #286a9e, #d4893b);"></span>
+                <span>Velvia</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="monochrome" data-lut-name="Monochrome">
+                <span class="lut-swatch" style="background: linear-gradient(135deg, #262626, #c8c8c8);"></span>
+                <span>Monochrome</span>
+              </button>
+            </div>
+            <div class="stage-hint" data-i18n-html="stage_hint">
+              左右拖动滑块对比 · 按住 <kbd>Space</kbd> 临时看原片
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust Pillars Strip -->
+    <section class="section-border surface-low">
+      <div class="container">
+        <div class="pillars-grid reveal-stagger">
+          <div class="pillar-item reveal-item">
+            <span class="pillar-kicker">01 / LICENSE</span>
+            <p class="pillar-title" data-i18n="pillar_1">0 费用 · MIT 开源</p>
+            <p class="pillar-sub" data-i18n="pillar_1_sub">无订阅、无水印、源码完全公开可审计</p>
+          </div>
+          <div class="pillar-item reveal-item">
+            <span class="pillar-kicker">02 / PRIVACY</span>
+            <p class="pillar-title" data-i18n="pillar_2">纯本地 · 零上传隐私保护</p>
+            <p class="pillar-sub" data-i18n="pillar_2_sub">照片与付费商业 LUT 全程不离开本机硬盘</p>
+          </div>
+          <div class="pillar-item reveal-item">
+            <span class="pillar-kicker">03 / PORTABLE</span>
+            <p class="pillar-title" data-i18n="pillar_3">解压即用 · 免装环境</p>
+            <p class="pillar-sub" data-i18n="pillar_3_sub">无需 Python 或额外运行库，双击直接启动</p>
+          </div>
+          <div class="pillar-item reveal-item">
+            <span class="pillar-kicker">04 / PLATFORM</span>
+            <p class="pillar-title" data-i18n="pillar_4">5 国语言 · 全平台支持</p>
+            <p class="pillar-sub" data-i18n="pillar_4_sub">简中 / 繁中 / EN / 日本語 / 한국어 · Win / Mac / Linux</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 01: Bidirectional Format Conversion -->
+    <section id="convert" class="section-border section-pad">
+      <div class="container">
+        <div class="feature-grid">
+          <div class="feature-text reveal-up">
+            <div class="section-index">
+              <span class="display-num">01</span>
+              <span class="index-rule"></span>
+              <span class="index-tag">.CUBE ↔ .XMP</span>
+            </div>
+            <h2 class="feature-heading" data-i18n="f1_title">双向格式互转，没照片也能先看颜色</h2>
+            <p class="feature-desc" data-i18n="f1_desc">
+              把达芬奇、剪映、相机或网上拿到的 .CUBE 一键转成 Lightroom / Photoshop（Camera Raw）可直接导入的 .XMP 配置文件，也支持将含 RGBTable 的 .XMP 反向转回 .CUBE。手头有一堆滤镜时，可以整个文件夹批量转换；微调出喜欢的色调后，还能直接烘焙导出为一份全新的 LUT。
+            </p>
+            <div class="spec-pair">
+              <div>
+                <span class="spec-label">GRID PRECISION</span>
+                <span class="spec-value" data-i18n="f1_spec1">2³ – 65³ 3D LUT（XMP 自动重采样至 32³）</span>
+              </div>
+              <div>
+                <span class="spec-label">WORKFLOW</span>
+                <span class="spec-value" data-i18n="f1_spec2">批量文件夹转换 · 色卡预览 · 配方烘焙</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-media reveal-media">
+            <div class="media-card app-monitor parallax-frame">
+              <div class="app-shot-blend">
+                <img src="assets/studio-convert-dark.webp?v=3" alt="CUBE TO XMP Darkroom LUT Conversion Workspace" loading="lazy" draggable="false">
+              </div>
+              <div class="media-caption-bar">
+                <span data-i18n="cap_convert_l">暗房界面 · 双向格式转换</span>
+                <span data-i18n="cap_convert_r">.CUBE ↔ .XMP · 支持 16³ / 32³</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embedded Offline Quick Converter (100% client-side, single file) -->
+        <div class="quick-converter-shell reveal-up" id="quick-converter">
+          <div class="qc-topbar">
+            <div class="stage-status">
+              <span class="shutter-dot pulse" aria-hidden="true"></span>
+              <span data-i18n="qc_topbar">浏览器本地极速试转 · 文件绝不上传服务器</span>
+            </div>
+            <span class="qc-badge" data-i18n="qc_badge">单文件免费体验</span>
+          </div>
+
+          <div class="qc-body">
+            <!-- Left: Dropzone & Instant Swatch Converter -->
+            <div class="qc-workzone">
+              <input type="file" id="qc-file-input" accept=".cube,.xmp,.CUBE,.XMP" multiple hidden>
+
+              <!-- Empty Drop State -->
+              <div class="qc-dropzone" id="qc-dropzone" tabindex="0" role="button" aria-label="Select or drop a .CUBE or .XMP file">
+                <div class="qc-drop-icon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3l4 4-4 4"/>
+                    <path d="M3 7h18"/>
+                    <path d="M7 21l-4-4 4-4"/>
+                    <path d="M21 17H3"/>
+                  </svg>
+                </div>
+                <p class="qc-drop-title" data-i18n="qc_drop_title">拖入单个 .CUBE 或 .XMP 文件，浏览器本地 1 秒互转</p>
+                <p class="qc-drop-sub" data-i18n="qc_drop_sub">支持 2³–65³ 标准 3D LUT（超过 32³ 导出 XMP 时自动平滑重采样）</p>
+                <div class="qc-drop-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="qc-browse-btn" data-i18n="qc_browse_btn">选择 LUT 文件</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="qc-sample-btn" data-i18n="qc_sample_btn">载入示例 Classic Negative 试转</button>
+                </div>
+              </div>
+
+              <!-- Loaded File Ready State -->
+              <div class="qc-ready" id="qc-ready" hidden>
+                <div class="qc-file-head">
+                  <div class="qc-file-meta">
+                    <span class="qc-file-name" id="qc-file-name">Classic_Negative.cube</span>
+                    <div class="qc-dir-pill">
+                      <span id="qc-src-fmt">CUBE</span>
+                      <span class="qc-dir-arrow" aria-hidden="true">→</span>
+                      <span id="qc-dst-fmt">XMP</span>
+                    </div>
+                  </div>
+                  <button type="button" class="copy-mini-btn" id="qc-reset-btn" data-i18n="qc_change_file">换一个文件</button>
+                </div>
+
+                <!-- Real-time 3D LUT Swatch Strip -->
+                <div class="qc-swatch-box">
+                  <div class="qc-swatch-label">
+                    <span data-i18n="qc_swatch_label">实时色卡预览（上方原色 · 下方套用本 LUT）</span>
+                    <span class="mono" id="qc-grid-meta">16³ · 4,096 pts</span>
+                  </div>
+                  <canvas id="qc-swatch-canvas" width="480" height="56" aria-label="LUT color swatch preview"></canvas>
+                </div>
+
+                <div class="qc-convert-row">
+                  <button type="button" class="btn btn-primary btn-lg qc-convert-btn" id="qc-convert-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="7 10 12 15 17 10"/>
+                      <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span id="qc-convert-label">一键转换并下载 .XMP</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Status / Notice Line -->
+              <div class="qc-feedback" id="qc-feedback" hidden></div>
+            </div>
+
+            <!-- Right: Gentle Desktop Edition Guide Card -->
+            <aside class="qc-upsell" id="qc-upsell">
+              <div class="qc-upsell-top">
+                <span class="index-tag" data-i18n="qc_upsell_kicker">FREE DESKTOP STUDIO · MIT</span>
+                <h3 class="qc-upsell-title" data-i18n="qc_upsell_title">需要批量转换或实时套图调色？</h3>
+                <p class="qc-upsell-sub" id="qc-upsell-sub" data-i18n="qc_upsell_sub">网页版适合随手单文件互转；下载完全免费的桌面版，立即解锁完整暗房工作流：</p>
+                <ul class="qc-upsell-list">
+                  <li data-i18n="qc_u1">整个文件夹一键批量互转 .CUBE ↔ .XMP</li>
+                  <li data-i18n="qc_u2">拖入原片 GPU 实时调色、分屏对比与批量出图</li>
+                  <li data-i18n="qc_u3">把你的微调配方直接烘焙导出为全新 LUT</li>
+                  <li data-i18n="qc_u4">内置 11 款胶片与 EXIF 相机参数相框</li>
+                </ul>
+              </div>
+              <div class="qc-upsell-actions">
+                <a id="qc-desktop-dl" href="#download" class="btn btn-primary btn-lg qc-upsell-cta">
+                  <span id="qc-desktop-dl-label" data-i18n="qc_upsell_cta">免费下载桌面版 · 解锁全功能</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <a href="https://github.com/OwenWhw/CUBE-to-XMP" target="_blank" rel="noopener noreferrer" class="text-link-mono" data-i18n="qc_upsell_gh">
+                  查看 GitHub 开源源码 →
+                </a>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 02: Real-Time GPU Darkroom Grading -->
+    <section id="grading" class="section-border surface-low section-pad">
+      <div class="container">
+        <div class="feature-grid reverse">
+          <div class="feature-media reveal-media">
+            <div class="media-card app-monitor parallax-frame">
+              <div class="app-shot-blend">
+                <img src="assets/studio.webp?v=3" alt="CUBE TO XMP Real-Time GPU Darkroom Color Grading" loading="lazy" draggable="false">
+              </div>
+              <div class="media-caption-bar">
+                <span data-i18n="cap_darkroom_l">GPU 实时暗房 · WebGL2 加速</span>
+                <span data-i18n="cap_darkroom_r">分屏对比 · 实时直方图 · 批量同步</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-text reveal-up">
+            <div class="section-index">
+              <span class="display-num">02</span>
+              <span class="index-rule"></span>
+              <span class="index-tag">GPU DARKROOM</span>
+            </div>
+            <h2 class="feature-heading" data-i18n="f2_title">实时 GPU 暗房调色台，套色微调一气呵成</h2>
+            <p class="feature-desc" data-i18n="f2_desc">
+              不只是转格式工具，拖进照片即可直接套 LUT 调色并全分辨率批量出图。内置 WebGL2 硬件加速，滑块拖动丝滑跟手，配备实时 RGB 直方图、一键自动修图与多图参数同步，调完按 Ctrl+Shift+C 直接复制成片发给朋友。
+            </p>
+            <ul class="bullet-list">
+              <li data-i18n="f2_b1">基础光影与色彩：曝光、对比度、高光/阴影、黑白色阶、色温色调、6 色段 HSL 与分离色调</li>
+              <li data-i18n="f2_b2">光学胶片质感：锐化、电影高光晕影（Halation）、复古色差、褪色、暗角与颗粒</li>
+              <li data-i18n="f2_b3">构图与批量效率：1:1 / 4:5 / 3:2 / 16:9 / 2.39:1 裁剪旋转、照片库一键同步配方批量导出</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 03: 11 Film & EXIF Camera Frames -->
+    <section id="frames" class="section-border section-pad">
+      <div class="container">
+        <div class="feature-grid align-start">
+          <div class="feature-text reveal-up">
+            <div class="section-index">
+              <span class="display-num">03</span>
+              <span class="index-rule"></span>
+              <span class="index-tag">11 EXIF FRAMES</span>
+            </div>
+            <h2 class="feature-heading" data-i18n="f3_title">11 款胶片与 EXIF 相框，点一下文字就能改</h2>
+            <p class="feature-desc" data-i18n="f3_desc">
+              自动读取原片 EXIF 里的相机型号、镜头、焦距、光圈、快门、ISO 与日期。边框粗细、圆角、字号、底色与快门红点自由调节，点选下方样式标签可立即预览软件真实渲染的相框效果。
+            </p>
+
+            <div class="frame-pills" id="frame-pills" role="group" aria-label="Film and EXIF Frame Styles">
+              <button type="button" class="frame-pill active" data-frame="exif-dark" data-img="assets/frame-exif-dark.jpg?v=2" data-i18n="fr_exif_dark">暗房黑</button>
+              <button type="button" class="frame-pill" data-frame="film35" data-img="assets/frame-film35.jpg?v=2" data-i18n="fr_film35">35mm 胶片齿孔</button>
+              <button type="button" class="frame-pill" data-frame="film120" data-img="assets/frame-film120.jpg?v=2" data-i18n="fr_film120">120 中画幅</button>
+              <button type="button" class="frame-pill" data-frame="polaroid" data-img="assets/frame-polaroid.jpg?v=2" data-i18n="fr_polaroid">拍立得</button>
+              <button type="button" class="frame-pill" data-frame="gallery-mat" data-img="assets/frame-gallery-mat.jpg?v=2" data-i18n="fr_gallery">美术馆画框</button>
+              <button type="button" class="frame-pill" data-frame="exif-light" data-img="assets/frame-exif-light.jpg?v=2" data-i18n="fr_exif_light">EXIF 白</button>
+              <button type="button" class="frame-pill" data-frame="classic" data-img="assets/frame-classic.jpg?v=2" data-i18n="fr_classic">经典留白</button>
+              <button type="button" class="frame-pill" data-frame="blur-glass" data-img="assets/frame-blur-glass.jpg?v=2" data-i18n="fr_blur">毛玻璃</button>
+              <button type="button" class="frame-pill" data-frame="cinema" data-img="assets/frame-cinema.jpg?v=2" data-i18n="fr_cinema">电影宽银幕</button>
+              <button type="button" class="frame-pill" data-frame="date-stamp" data-img="assets/frame-date-stamp.jpg?v=2" data-i18n="fr_date">复古日期印字</button>
+              <button type="button" class="frame-pill" data-frame="studio-ui" data-img="assets/studio-frame.webp?v=3" data-i18n="fr_ui">软件编辑界面</button>
+            </div>
+
+            <div class="frame-status">
+              <span class="shutter-dot" aria-hidden="true"></span>
+              <span id="frame-status-label">FUJIFILM X-T30 · 84mm f/4 1/170s ISO 100 · 暗房黑</span>
+            </div>
+          </div>
+
+          <div class="feature-media reveal-media">
+            <div class="media-card app-monitor">
+              <div class="frame-stage-wrap" id="frame-stage-wrap">
+                <img id="frame-preview-img" src="assets/frame-exif-dark.jpg?v=2" alt="EXIF Darkroom Black Film Frame rendered by CUBE TO XMP" draggable="false">
+              </div>
+              <div class="media-caption-bar">
+                <span id="frame-caption-left">软件实渲效果 · 暗房黑</span>
+                <span data-i18n="cap_frame_r">软件内点击相框文字即可直接修改</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 04: Local LUT Library & 6 Film Looks -->
+    <section id="library" class="section-border surface-low section-pad">
+      <div class="container">
+        <div class="feature-grid reverse">
+          <div class="feature-media reveal-media">
+            <div class="media-card app-monitor parallax-frame">
+              <div class="app-shot-blend">
+                <img src="assets/library-dark.webp?v=3" alt="CUBE TO XMP Darkroom LUT Library Grid" loading="lazy" draggable="false">
+              </div>
+              <div class="media-caption-bar">
+                <span data-i18n="cap_library_l">本地 LUT 资料库 · 3:2 大画幅预览</span>
+                <span data-i18n="cap_library_r">最多可固定 24 个常用滤镜</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-text reveal-up">
+            <div class="section-index">
+              <span class="display-num">04</span>
+              <span class="index-rule"></span>
+              <span class="index-tag">LOCAL LIBRARY</span>
+            </div>
+            <h2 class="feature-heading" data-i18n="f4_title">管理你的 LUT 资料库，自带 6 款胶片灵感</h2>
+            <p class="feature-desc" data-i18n="f4_desc">
+              开箱内置 6 款独立调校的胶片风格预设。导入你自己的 .CUBE / .XMP 后会自动拷贝保存至本机资料库，支持搜索、改名、写备注，最多可将 24 个最常用的滤镜固定到底部快捷栏并拖拽排序。
+            </p>
+            <div class="film-grid">
+              <button type="button" class="film-chip" data-jump-lut="astia">
+                <span class="film-chip-name">Astia</span>
+                <span class="film-chip-note" data-i18n="lut_astia">柔和人像</span>
+              </button>
+              <button type="button" class="film-chip" data-jump-lut="classic-chrome">
+                <span class="film-chip-name">Classic Chrome</span>
+                <span class="film-chip-note" data-i18n="lut_cc">克制纪实</span>
+              </button>
+              <button type="button" class="film-chip" data-jump-lut="classic-negative">
+                <span class="film-chip-name">Classic Negative</span>
+                <span class="film-chip-note" data-i18n="lut_cn">复古负片</span>
+              </button>
+              <button type="button" class="film-chip" data-jump-lut="monochrome">
+                <span class="film-chip-name">Monochrome</span>
+                <span class="film-chip-note" data-i18n="lut_mono">黑白层次</span>
+              </button>
+              <button type="button" class="film-chip" data-jump-lut="provia">
+                <span class="film-chip-name">Provia</span>
+                <span class="film-chip-note" data-i18n="lut_provia">自然标准</span>
+              </button>
+              <button type="button" class="film-chip" data-jump-lut="velvia">
+                <span class="film-chip-name">Velvia</span>
+                <span class="film-chip-note" data-i18n="lut_velvia">鲜明风景</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cross-Platform Download Section -->
+    <section id="download" class="section-border section-pad">
+      <div class="container">
+        <div class="section-head-row reveal-up">
+          <div>
+            <span class="index-tag">RELEASE <span data-release-version>v3.0.0</span> · MIT OPEN SOURCE</span>
+            <h2 class="section-heading-lg" data-i18n="dl_title">选择你的系统版本，解压即用</h2>
+          </div>
+          <a href="https://github.com/OwenWhw/CUBE-to-XMP/releases" target="_blank" rel="noopener noreferrer" class="text-link-mono" data-i18n="dl_all_releases">
+            查看全部历史版本与 SHA-256 校验 →
+          </a>
+        </div>
+
+        <div class="download-grid reveal-stagger">
+          <!-- Windows x64 -->
+          <article class="dl-card reveal-item" data-os="windows-x64">
+            <div class="dl-card-head">
+              <div class="dl-card-top">
+                <h3 class="dl-card-title">Windows x64</h3>
+                <span class="dl-rec-badge"><span class="shutter-dot"></span><span data-i18n="dl_rec">当前系统</span></span>
+              </div>
+              <p class="dl-arch">PORTABLE .ZIP · WIN 10 / 11</p>
+            </div>
+            <p class="dl-desc" data-i18n="dl_win_desc">绿色免安装便携版，完整解压后双击 CUBE-TO-XMP.exe 即可运行（保留同目录 _internal 文件夹）。</p>
+            <div class="dl-footer">
+              <a class="dl-link" data-asset="windows-x64" href="https://github.com/OwenWhw/CUBE-to-XMP/releases/download/v3.0.0/CUBE-TO-XMP-v3.0.0-windows-x64.zip" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="dl_win_btn">下载 Windows 版</span> →
+              </a>
+              <span class="dl-size" data-size="windows-x64">.ZIP</span>
+            </div>
+          </article>
+
+          <!-- macOS Apple Silicon -->
+          <article class="dl-card reveal-item" data-os="macos-arm64">
+            <div class="dl-card-head">
+              <div class="dl-card-top">
+                <h3 class="dl-card-title">macOS Apple Silicon</h3>
+                <span class="dl-rec-badge"><span class="shutter-dot"></span><span data-i18n="dl_rec">当前系统</span></span>
+              </div>
+              <p class="dl-arch">M1 – M4 · ARM64 .ZIP</p>
+            </div>
+            <p class="dl-desc" data-i18n="dl_mac_arm_desc">为 Apple Silicon 芯片原生构建，解压后直接打开 CUBE-TO-XMP.app 即可使用。</p>
+            <div class="dl-footer">
+              <a class="dl-link" data-asset="macos-arm64" href="https://github.com/OwenWhw/CUBE-to-XMP/releases/download/v3.0.0/CUBE-TO-XMP-v3.0.0-macos-arm64.zip" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="dl_mac_arm_btn">下载 ARM64 版</span> →
+              </a>
+              <span class="dl-size" data-size="macos-arm64">.ZIP</span>
+            </div>
+          </article>
+
+          <!-- macOS Intel -->
+          <article class="dl-card reveal-item" data-os="macos-x64">
+            <div class="dl-card-head">
+              <div class="dl-card-top">
+                <h3 class="dl-card-title">macOS Intel</h3>
+                <span class="dl-rec-badge"><span class="shutter-dot"></span><span data-i18n="dl_rec">当前系统</span></span>
+              </div>
+              <p class="dl-arch">X86_64 · .ZIP</p>
+            </div>
+            <p class="dl-desc" data-i18n="dl_mac_intel_desc">完整支持 Intel 架构 Mac 电脑，解压后打开 CUBE-TO-XMP.app 即可离线调色与转换。</p>
+            <div class="dl-footer">
+              <a class="dl-link" data-asset="macos-x64" href="https://github.com/OwenWhw/CUBE-to-XMP/releases/download/v3.0.0/CUBE-TO-XMP-v3.0.0-macos-x64.zip" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="dl_mac_intel_btn">下载 Intel 版</span> →
+              </a>
+              <span class="dl-size" data-size="macos-x64">.ZIP</span>
+            </div>
+          </article>
+
+          <!-- Linux x64 -->
+          <article class="dl-card reveal-item" data-os="linux-x64">
+            <div class="dl-card-head">
+              <div class="dl-card-top">
+                <h3 class="dl-card-title">Linux x64</h3>
+                <span class="dl-rec-badge"><span class="shutter-dot"></span><span data-i18n="dl_rec">当前系统</span></span>
+              </div>
+              <p class="dl-arch">UBUNTU 24.04 · .ZIP</p>
+            </div>
+            <p class="dl-desc" data-i18n="dl_linux_desc">解压后直接运行目录内的 CUBE-TO-XMP/CUBE-TO-XMP 可执行文件，无需额外配置环境。</p>
+            <div class="dl-footer">
+              <a class="dl-link" data-asset="linux-x64" href="https://github.com/OwenWhw/CUBE-to-XMP/releases/download/v3.0.0/CUBE-TO-XMP-v3.0.0-linux-x64.zip" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="dl_linux_btn">下载 Linux 版</span> →
+              </a>
+              <span class="dl-size" data-size="linux-x64">.ZIP</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- macOS unsigned hint -->
+        <div class="macos-note reveal-up">
+          <div class="macos-note-text">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span data-i18n="macos_tip">macOS 未购买苹果开发者签名，首次打开若提示“无法验证开发者”，请在「系统设置 → 隐私与安全性」点「仍要打开」，或在终端运行：</span>
+          </div>
+          <div class="macos-note-cmd">
+            <code id="macos-cmd">xattr -cr /Applications/CUBE-TO-XMP.app</code>
+            <button type="button" class="copy-mini-btn" id="copy-macos-cmd" data-i18n="copy_btn">复制</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ & Keyboard Shortcuts -->
+    <section id="faq" class="section-border surface-low section-pad">
+      <div class="container">
+        <div class="faq-grid">
+          <div class="faq-col reveal-up">
+            <h2 class="feature-heading" data-i18n="faq_title">常见问题</h2>
+            <div class="faq-list">
+              <details class="faq-item" open>
+                <summary>
+                  <span data-i18n="faq_q1">为什么有些 .XMP 文件不能转换成 .CUBE？</span>
+                  <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </summary>
+                <p class="faq-answer" data-i18n="faq_a1">
+                  Lightroom 里有两种 .XMP：一种是包含 3D 色彩查找表（RGBTable）的相机配置文件（Profile），这种支持双向互转；另一种只是记录了曝光、饱和度等滑块数值的普通预设，本身不含 3D LUT 数据，所以无法直接转换。
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>
+                  <span data-i18n="faq_q2">支持哪些规格的 .CUBE 文件？超过 32³ 会怎样？</span>
+                  <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </summary>
+                <p class="faq-answer" data-i18n="faq_a2">
+                  支持常见的标准 3D LUT（2³–65³，域值 0–1），不支持 1D LUT。导出 .XMP 时受 Adobe 格式规范限制最高输出 32³，更大的 33³ 或 65³ 网格会自动进行平滑三线性重采样。
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>
+                  <span data-i18n="faq_q3">原文件删了，导入到资料库里的 LUT 会丢吗？</span>
+                  <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </summary>
+                <p class="faq-answer" data-i18n="faq_a3">
+                  不会。导入时软件会自动复制一份到本机专属资料库目录，原文件移动或删除都不受影响，可在右上角「设置 → LUT 库位置」一键打开文件夹备份。
+                </p>
+              </details>
+
+              <details class="faq-item">
+                <summary>
+                  <span data-i18n="faq_q4">内置的 6 款胶片风格是富士官方的吗？</span>
+                  <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </summary>
+                <p class="faq-answer" data-i18n="faq_a4">
+                  不是。内置的 Astia、Classic Chrome、Classic Negative、Monochrome、Provia 与 Velvia 为独立调校的胶片色彩灵感预设，与富士胶片官方无关。
+                </p>
+              </details>
+            </div>
+          </div>
+
+          <div class="shortcuts-col reveal-up">
+            <h2 class="feature-heading" data-i18n="shortcuts_title">暗房快捷键</h2>
+            <div class="shortcuts-card">
+              <div class="shortcut-row">
+                <span data-i18n="sc_1">按住临时查看原片</span>
+                <kbd>Space</kbd>
+              </div>
+              <div class="shortcut-row">
+                <span data-i18n="sc_2">沉浸看图（隐藏两侧与底栏）</span>
+                <kbd>F</kbd>
+              </div>
+              <div class="shortcut-row">
+                <span data-i18n="sc_3">还原 100% 缩放</span>
+                <kbd>0</kbd>
+              </div>
+              <div class="shortcut-row">
+                <span data-i18n="sc_4">切换上一张 / 下一张照片</span>
+                <kbd>← / →</kbd>
+              </div>
+              <div class="shortcut-row">
+                <span data-i18n="sc_5">复制 / 粘贴当前调色配方</span>
+                <kbd>Ctrl + C / V</kbd>
+              </div>
+              <div class="shortcut-row">
+                <span data-i18n="sc_6">直接复制成片到剪贴板</span>
+                <kbd>Ctrl + Shift + C</kbd>
+              </div>
+              <div class="shortcut-row">
+                <span data-i18n="sc_7">导出照片或导出 LUT</span>
+                <kbd>Ctrl + S</kbd>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Darkroom CTA -->
+    <section class="section-border section-pad">
+      <div class="container cta-banner-inner reveal-up">
+        <div class="cta-banner-copy">
+          <span class="index-tag">OPEN SOURCE DARKROOM TOOL</span>
+          <h2 class="section-heading-lg" data-i18n="cta_title">准备好把你的 LUT 带进暗房了吗？</h2>
+          <p class="feature-desc" data-i18n="cta_desc">免费开源、免安装、零云端上传。如果这款小工具帮到了你的调色工作流，欢迎在 GitHub 点亮一颗 Star，或把它分享给身边的摄影朋友。</p>
+        </div>
+        <div class="cta-banner-actions">
+          <a href="#download" class="btn btn-primary btn-lg" data-i18n="cta_dl">免费下载最新版</a>
+          <a href="https://github.com/OwenWhw/CUBE-to-XMP" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-lg">
+            ★ Star on GitHub
+          </a>
+          <button type="button" id="share-btn-bottom" class="btn btn-ghost btn-lg" data-i18n="cta_share">复制推荐链接</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer surface-lowest">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/icon.png" alt="CUBE TO XMP" width="22" height="22">
+        <span>CUBE TO XMP <span data-release-version>v3.0.0</span> · MIT License · OwenWhw</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/OwenWhw/CUBE-to-XMP" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/OwenWhw/CUBE-to-XMP/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/OwenWhw/CUBE-to-XMP/blob/main/docs/DOWNLOADS.md" target="_blank" rel="noopener noreferrer">SHA-256</a>
+        <a href="https://github.com/OwenWhw/CUBE-to-XMP/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <button type="button" id="footer-lang-btn">简体中文 / EN / 日本語 / 한국어</button>
+        <button type="button" id="footer-top-btn" data-i18n="back_to_top">↑ 回到顶部</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Darkroom Back-to-Top Button -->
+  <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="19" x2="12" y2="5"/>
+      <polyline points="5 12 12 5 19 12"/>
+    </svg>
+  </button>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Smooth Scroll (Lenis), Scroll Choreography (GSAP) & Local 3D LUT Codec -->
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+  <script defer src="lut-codec.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

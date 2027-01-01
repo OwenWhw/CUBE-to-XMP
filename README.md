@@ -4,7 +4,7 @@
 
 免费、免安装、纯本地运行——你的照片和滤镜文件全程留在自己电脑里，不会上传到任何服务器。
 
-[下载最新版 v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [历史版本与校验](docs/DOWNLOADS.md) · [English](README.en.md)
+[**访问官方网站 & 在线试转**](https://owenwhw.github.io/CUBE-to-XMP/) · [下载最新版 v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [历史版本与校验](docs/DOWNLOADS.md) · [English](README.en.md)
 
 ![CUBE TO XMP 暗房调色工作台：左右拖动即可实时对比原片与调色效果](docs/images/studio.png)
 
