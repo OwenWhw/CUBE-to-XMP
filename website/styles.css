@@ -2343,7 +2343,26 @@ summary:focus-visible,
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
-@media (max-width: 1080px) {
+@media (max-width: 1180px) and (min-width: 961px) {
+  .container {
+    padding: 0 24px;
+  }
+
+  .nav-links {
+    gap: 16px;
+  }
+
+  .feature-grid,
+  .faq-grid {
+    gap: 36px;
+  }
+
+  .download-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
   main > section {
     overflow-x: clip;
   }
@@ -2428,9 +2447,7 @@ summary:focus-visible,
   .download-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 960px) {
   .stage-topbar {
     grid-template-columns: 1fr;
     justify-items: start;
