@@ -1647,7 +1647,9 @@
 
   function initMotion() {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const progressWrap = document.getElementById("scroll-progress");
     const progressBar = document.getElementById("scroll-progress-bar");
+    const progressTip = document.getElementById("scroll-progress-tip");
 
     document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
       anchor.addEventListener("click", (e) => {
@@ -1698,6 +1700,12 @@
       const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
 
       if (progressBar) progressBar.style.width = `${ratio * 100}%`;
+      if (progressTip) {
+        const pctText = `${String(Math.round(ratio * 100)).padStart(2, "0")}%`;
+        progressTip.textContent = pctText;
+        const clampedPct = Math.min(92, Math.max(8, ratio * 100));
+        progressTip.style.left = `${clampedPct}%`;
+      }
       if (backTopBtn) backTopBtn.classList.toggle("visible", scrollY > 480);
 
       if (sbRoot && sbThumb && trackHeight > 0) {
@@ -1719,6 +1727,44 @@
     };
 
     refreshScrollbarFn = updateProgress;
+
+    if (progressWrap) {
+      let isScrubbing = false;
+      const scrubToClientX = (clientX) => {
+        const rect = progressWrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const { maxScroll } = getScrollMetrics();
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const targetY = ratio * maxScroll;
+        window.scrollTo(0, targetY);
+        if (lenisInstance) {
+          lenisInstance.scrollTo(targetY, { immediate: true, force: true });
+        }
+        updateProgress(true);
+      };
+
+      progressWrap.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        isScrubbing = true;
+        progressWrap.classList.add("is-scrubbing");
+        progressWrap.setPointerCapture?.(e.pointerId);
+        scrubToClientX(e.clientX);
+      });
+
+      progressWrap.addEventListener("pointermove", (e) => {
+        if (!isScrubbing) return;
+        e.preventDefault();
+        scrubToClientX(e.clientX);
+      });
+
+      const endScrub = () => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        progressWrap.classList.remove("is-scrubbing");
+      };
+      progressWrap.addEventListener("pointerup", endScrub);
+      progressWrap.addEventListener("pointercancel", endScrub);
+    }
 
     if (sbRoot && sbTrack && sbThumb) {
       sbThumb.addEventListener("pointerdown", (e) => {

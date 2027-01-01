@@ -145,7 +145,7 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
-/* Scroll Progress Hairline (docked along header bottom edge) */
+/* Scroll Progress Hairline (docked along header bottom edge; scrubbable on touch) */
 .scroll-progress {
   position: absolute;
   left: 0;
@@ -158,11 +158,55 @@ summary:focus-visible,
   pointer-events: none;
 }
 
+.scroll-progress-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  transition: height 160ms var(--ease-shutter), background 160ms var(--ease-shutter);
+}
+
 .scroll-progress-bar {
+  position: relative;
   height: 100%;
   width: 0%;
   background: var(--color-accent);
   transform-origin: left center;
+}
+
+.scroll-progress-knob {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 1.5px solid var(--color-primary);
+  opacity: 0;
+  transform: translate(50%, -50%) scale(0.4);
+  pointer-events: none;
+  transition: opacity 160ms var(--ease-shutter), transform 160ms var(--ease-shutter), width 160ms var(--ease-shutter), height 160ms var(--ease-shutter), box-shadow 160ms var(--ease-shutter);
+}
+
+.scroll-progress-tip {
+  position: absolute;
+  top: 12px;
+  left: 8%;
+  transform: translateX(-50%) translateY(-4px);
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: rgba(18, 18, 22, 0.96);
+  border: 1px solid var(--color-outline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-shutter), transform 140ms var(--ease-shutter);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
 /* Custom Darkroom Viewfinder Scrollbar */
@@ -285,6 +329,44 @@ summary:focus-visible,
 @media (max-width: 900px), (pointer: coarse) {
   .custom-scrollbar {
     display: none;
+  }
+
+  .scroll-progress {
+    pointer-events: auto;
+    touch-action: none;
+    cursor: pointer;
+    height: 3px;
+  }
+
+  .scroll-progress::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -11px;
+    bottom: -13px;
+  }
+
+  .scroll-progress-knob {
+    opacity: 0.92;
+    transform: translate(50%, -50%) scale(1);
+  }
+
+  .scroll-progress.is-scrubbing .scroll-progress-track {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .scroll-progress.is-scrubbing .scroll-progress-knob {
+    width: 14px;
+    height: 14px;
+    opacity: 1;
+    box-shadow: 0 0 0 3px rgba(217, 56, 41, 0.28);
+  }
+
+  .scroll-progress.is-scrubbing .scroll-progress-tip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
   }
 }
 
