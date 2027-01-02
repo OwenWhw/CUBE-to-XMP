@@ -6,7 +6,7 @@
 
 [**访问官方网站 & 在线试转**](https://owenwhw.github.io/CUBE-to-XMP/) · [下载最新版 v3.1.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [历史版本与校验](docs/DOWNLOADS.md) · [English](README.en.md)
 
-![CUBE TO XMP 暗房调色工作台：左右拖动即可实时对比原片与调色效果](docs/images/studio.png)
+![CUBE TO XMP 暗房调色工作台：左右拖动即可实时对比原片与调色效果](docs/images/studio.webp)
 
 ---
 
@@ -16,7 +16,7 @@
 平时从达芬奇、剪映、相机或网上拿到的 `.CUBE` 滤镜，Lightroom 和 Photoshop（Camera Raw）没法直接用。
 用它可以直接把 **`.CUBE` 转成 `.XMP`**，也可以把 **`.XMP` 转回 `.CUBE`**。
 
-![纯 LUT 转换界面：打开就能直接导入或拖入滤镜，右侧一键导出](docs/images/studio-convert.png)
+![纯 LUT 转换界面：打开就能直接导入或拖入滤镜，右侧一键导出](docs/images/studio-convert.webp)
 
 - **打开就能转**：不导入照片时，右侧会自动切到「格式转换」，把文件拖进窗口就能直接导出。
 - **支持批量转换**：手头有一堆滤镜时，可以一次全选，批量转换到指定文件夹。
@@ -42,7 +42,7 @@
 ### 3. 给照片加上胶片边框与相机参数水印
 自带 **11 种相框样式**，会自动读取照片里的拍摄机型、镜头、焦距、光圈、快门、ISO 和日期：
 
-![胶片与 EXIF 相框效果：自动显示相机型号、曝光参数与自定义签名](docs/images/studio-frame.png)
+![胶片与 EXIF 相框效果：自动显示相机型号、曝光参数与自定义签名](docs/images/studio-frame.webp)
 
 - **11 款风格**：留白、美术馆画框、拍立得、EXIF 白、暗房黑、35mm 胶片齿孔、120 中画幅、毛玻璃、电影宽银幕黑边、复古日期印字等。
 - **细节自由调**：边框粗细、圆角大小、字号、底色、红点颜色都能调；预览图上的相机型号和参数文字**点一下就能自己改**。
@@ -51,7 +51,7 @@
 
 ### 4. 管理你自己的 LUT 滤镜库
 
-![LUT 资料库：大图浏览所有内置和导入的滤镜，支持改名和置顶](docs/images/library.png)
+![LUT 资料库：大图浏览所有内置和导入的滤镜，支持改名和置顶](docs/images/library.webp)
 
 - **自带 6 款胶片风格**：柔和人像（Astia）、克制纪实（Classic Chrome）、复古负片（Classic Negative）、黑白层次（Monochrome）、自然标准（Provia）、鲜明风景（Velvia）。
 - **轻松整理自己的滤镜**：导入后的 `.CUBE` / `.XMP` 会保存在本机，支持搜索、改名、写备注；可以把最常用的最多 24 个固定到底部快捷栏，还能拖动调整顺序。

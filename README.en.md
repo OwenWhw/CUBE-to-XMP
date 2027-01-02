@@ -6,7 +6,7 @@ Free, portable, and 100% offline. Your photos and LUT files stay on your compute
 
 [**Official Website & Online Tryout**](https://owenwhw.github.io/CUBE-to-XMP/?lang=en) · [Download Latest v3.1.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Older Versions & Checksums](docs/DOWNLOADS.md) · [简体中文](README.md)
 
-![CUBE TO XMP Darkroom Studio: drag the divider to compare original and graded results in real time](docs/images/studio.png)
+![CUBE TO XMP Darkroom Studio: drag the divider to compare original and graded results in real time](docs/images/studio.webp)
 
 ---
 
@@ -15,7 +15,7 @@ Free, portable, and 100% offline. Your photos and LUT files stay on your compute
 ### 1. Convert LUTs in Seconds (CUBE ↔ XMP)
 Have `.CUBE` LUTs from DaVinci Resolve or online packs that you want to use in Lightroom / Photoshop Camera Raw — or `.XMP` profiles you want to turn back into `.CUBE`?
 
-![Pure LUT conversion view: drag and drop LUTs and export directly from the right panel](docs/images/studio-convert.png)
+![Pure LUT conversion view: drag and drop LUTs and export directly from the right panel](docs/images/studio-convert.webp)
 
 - **Ready right on launch**: With no photo loaded, the right panel automatically opens to **Convert** — just drop a `.CUBE` or `.XMP` file and export.
 - **Batch conversion**: Select a whole folder of LUTs and convert them all in one click.
@@ -41,7 +41,7 @@ Drop in your own photos to test LUTs, fine-tune the look, and export full-resolu
 ### 3. Add Film & Camera EXIF Frames
 Choose from **11 built-in frame styles** that automatically read your camera model, lens, focal length, aperture, shutter speed, ISO, and date:
 
-![Film & EXIF frames: camera model, exposure info, and customizable accent dot](docs/images/studio-frame.png)
+![Film & EXIF frames: camera model, exposure info, and customizable accent dot](docs/images/studio-frame.webp)
 
 - **11 styles**: Classic Border, Gallery Mat, Polaroid, EXIF White, Darkroom Black, 35mm Film Sprockets, 120 Medium Format, Frosted Glass, Cinema Letterbox, and Retro Date Stamp.
 - **Easy to customize**: Adjust border thickness, corner radius, text size, backdrop color, accent dot, or click any text right on the preview to edit it.
@@ -50,7 +50,7 @@ Choose from **11 built-in frame styles** that automatically read your camera mod
 
 ### 4. Keep Your LUT Library Organized
 
-![LUT library: browse built-in and imported looks with large 3:2 previews](docs/images/library.png)
+![LUT library: browse built-in and imported looks with large 3:2 previews](docs/images/library.webp)
 
 - **6 built-in film-inspired looks**: Astia, Classic Chrome, Classic Negative, Monochrome, Provia, and Velvia.
 - **Local library**: Import as many `.CUBE` / `.XMP` files as you like, search, rename, add notes, pin up to 24 favorites to the studio dock, and drag to reorder them.
