@@ -7,7 +7,7 @@
 
 (() => {
   const REPO = "OwenWhw/CUBE-to-XMP";
-  const FALLBACK_VERSION = "v3.0.0";
+  const FALLBACK_VERSION = "v3.1.0";
   const LANG_ORDER = ["zh", "zh-TW", "en", "ja", "ko"];
   const LANG_META = {
     zh: { label: "简体中文", htmlLang: "zh-CN" },
@@ -103,7 +103,7 @@
       f2_desc: "不只是转格式工具，拖进照片即可直接套 LUT 调色并全分辨率批量出图。内置 WebGL2 硬件加速，滑块拖动丝滑跟手，配备实时 RGB 直方图、一键自动修图与多图参数同步，调完按 Ctrl+Shift+C 直接复制成片发给朋友。",
       f2_b1: "基础光影与色彩：曝光、对比度、高光/阴影、黑白色阶、色温色调、6 色段 HSL 与分离色调",
       f2_b2: "光学胶片质感：锐化、电影高光晕影（Halation）、复古色差、褪色、暗角与颗粒",
-      f2_b3: "构图与批量效率：1:1 / 4:5 / 3:2 / 16:9 / 2.39:1 裁剪旋转、照片库一键同步配方批量导出",
+      f2_b3: "构图与批量效率：1:1 / 4:5 / 3:4 / 3:2 / 16:9 / 2.39:1 裁剪旋转、照片库一键同步配方批量导出",
       cap_darkroom_l: "GPU 实时暗房 · WebGL2 加速",
       cap_darkroom_r: "分屏对比 · 实时直方图 · 批量同步",
       f3_title: "11 款胶片与 EXIF 相框，点一下文字就能改",
@@ -133,6 +133,7 @@
       lut_provia: "自然标准",
       lut_velvia: "鲜明风景",
       dl_title: "选择你的系统版本，解压即用",
+      dl_update_note: "小提示：软件内会自动提醒新版本，点一下即可直接下载对应系统的安装包，不用再来网页找。",
       dl_all_releases: "查看全部历史版本与 SHA-256 校验 →",
       dl_rec: "当前系统",
       dl_win_desc: "绿色免安装便携版，完整解压后双击 CUBE-TO-XMP.exe 即可运行（保留同目录 _internal 文件夹）。",
@@ -244,7 +245,7 @@
       f2_desc: "不只是轉檔工具，拖進照片就能直接套 LUT 調色並全解析度批次輸出。內建 WebGL2 硬體加速、即時 RGB 直方圖、一鍵自動修圖與多圖參數同步，按 Ctrl+Shift+C 即可直接複製成品分享。",
       f2_b1: "基礎光影與色彩：曝光、對比、亮部/陰影、黑白階、色溫色調、6 色段 HSL 與分離色調",
       f2_b2: "光學底片質感：銳化、電影高光暈影（Halation）、復古色差、褪色、暗角與顆粒",
-      f2_b3: "裁切與批次效率：1:1 / 4:5 / 3:2 / 16:9 / 2.39:1 構圖翻轉、照片庫一鍵同步批次匯出",
+      f2_b3: "裁切與批次效率：1:1 / 4:5 / 3:4 / 3:2 / 16:9 / 2.39:1 構圖翻轉、照片庫一鍵同步批次匯出",
       cap_darkroom_l: "GPU 即時暗房 · WebGL2 加速",
       cap_darkroom_r: "分割對比 · 即時直方圖 · 批次同步",
       f3_title: "11 款底片與 EXIF 相框，點擊文字就能改",
@@ -274,6 +275,7 @@
       lut_provia: "自然標準",
       lut_velvia: "鮮明風景",
       dl_title: "選擇你的系統版本，解壓即用",
+      dl_update_note: "小提示：軟體內會自動提醒新版本，點一下即可直接下載對應系統的安裝包，不用再來網頁找。",
       dl_all_releases: "查看全部歷史版本與 SHA-256 校驗 →",
       dl_rec: "目前系統",
       dl_win_desc: "綠色免安裝可攜版，完整解壓後雙擊 CUBE-TO-XMP.exe 即可啟動（請保留同目錄 _internal 資料夾）。",
@@ -385,7 +387,7 @@
       f2_desc: "More than a format converter: drop in photos to grade with WebGL2 acceleration and batch-export at full resolution. Includes a live RGB histogram, one-click Auto balance, batch recipe sync, and instant clipboard copy via Ctrl+Shift+C.",
       f2_b1: "Light & Color: Exposure, Contrast, Highlights/Shadows, Whites/Blacks, Temp/Tint, 6-band HSL & Split Toning",
       f2_b2: "Optical Film Craft: Sharpen, Halation highlight glow, Chromatic Aberration, Fade, Vignette & Grain",
-      f2_b3: "Crop & Batch Flow: 1:1 / 4:5 / 3:2 / 16:9 / 2.39:1 presets, rotate/flip, and one-click batch sync",
+      f2_b3: "Crop & Batch Flow: 1:1 / 4:5 / 3:4 / 3:2 / 16:9 / 2.39:1 presets, rotate/flip, and one-click batch sync",
       cap_darkroom_l: "GPU DARKROOM · WEBGL2 ACCELERATED",
       cap_darkroom_r: "SPLIT COMPARE · HISTOGRAM · BATCH SYNC",
       f3_title: "11 Film & Camera EXIF frames with inline clickable editing",
@@ -415,6 +417,7 @@
       lut_provia: "Natural Standard",
       lut_velvia: "Vivid Landscape",
       dl_title: "Choose your platform, ready out of the box",
+      dl_update_note: "Tip: the app itself alerts you about new versions — one click downloads the right package for your system, no need to come back here.",
       dl_all_releases: "All releases & SHA-256 checksums →",
       dl_rec: "Detected OS",
       dl_win_desc: "Portable ZIP archive. Extract the full folder and launch CUBE-TO-XMP.exe (keep _internal next to it).",
@@ -526,7 +529,7 @@
       f2_desc: "変換だけでなく、写真をドロップしてそのまま LUT 適用・微調整・高解像度一括書き出しが可能。WebGL2 による滑らかな操作感、リアルタイム RGB ヒストグラム、ワンクリック自動補正、Ctrl+Shift+C でのクリップボードコピーを備えています。",
       f2_b1: "光と色：露光量・コントラスト・ハイライト/シャドウ・色温度・6色域 HSL・スプリットトーニング",
       f2_b2: "光学フィルム質感：シャープ・ハレーション・色収差・フェード・周辺減光・フィルムグレイン",
-      f2_b3: "トリミング＆一括効率：1:1 / 4:5 / 3:2 / 16:9 / 2.39:1 比率・反転・レシピ一括同期",
+      f2_b3: "トリミング＆一括効率：1:1 / 4:5 / 3:4 / 3:2 / 16:9 / 2.39:1 比率・反転・レシピ一括同期",
       cap_darkroom_l: "GPU リアルタイム暗室 · WebGL2 加速",
       cap_darkroom_r: "分割比較 · ヒストグラム · 一括同期",
       f3_title: "11 種のフィルム＆EXIF フレーム。文字はクリックで直接編集",
@@ -556,6 +559,7 @@
       lut_provia: "ナチュラル標準",
       lut_velvia: "鮮やか風景",
       dl_title: "お使いの OS を選んで、解凍するだけですぐ起動",
+      dl_update_note: "ヒント：アプリ自体が新バージョンをお知らせします。ワンクリックでお使いの OS 向けパッケージを直接ダウンロードできます。",
       dl_all_releases: "すべてのリリース履歴と SHA-256 検証 →",
       dl_rec: "推奨 OS",
       dl_win_desc: "ポータブル ZIP 版。フォルダごと解凍し、CUBE-TO-XMP.exe を実行してください（_internal フォルダは同階層のまま）。",
@@ -667,7 +671,7 @@
       f2_desc: "단순 변환기를 넘어 사진을 끌어다 놓고 WebGL2 가속으로 실시간 보정 및 원본 해상도 일괄 내보내기가 가능합니다. 실시간 RGB 히스토그램, 원클릭 자동 보정, 다중 사진 레시피 동기화, Ctrl+Shift+C 클립보드 복사를 제공합니다.",
       f2_b1: "빛과 색: 노출, 대비, 밝은/어두운 영역, 화이트/블랙, 색온도, 6대역 HSL 및 스플릿 토닝",
       f2_b2: "광학 필름 질감: 샤픈, 시네마 할레이션(Halation), 색수차, 페이드, 비네팅, 필름 그레인",
-      f2_b3: "크롭 및 배치 워크플로: 1:1 / 4:5 / 3:2 / 16:9 / 2.39:1 비율·회전·일괄 동기화 내보내기",
+      f2_b3: "크롭 및 배치 워크플로: 1:1 / 4:5 / 3:4 / 3:2 / 16:9 / 2.39:1 비율·회전·일괄 동기화 내보내기",
       cap_darkroom_l: "GPU 실시간 암실 · WebGL2 가속",
       cap_darkroom_r: "분할 비교 · 히스토그램 · 일괄 동기화",
       f3_title: "11종 필름 & EXIF 카메라 프레임, 텍스트 클릭만으로 즉시 편집",
@@ -697,6 +701,7 @@
       lut_provia: "자연스러운 표준",
       lut_velvia: "선명한 풍경",
       dl_title: "사용 중인 운영체제를 선택하고 압축 해제 후 바로 실행하세요",
+      dl_update_note: "팁: 앱이 새 버전을 자동으로 알려줍니다. 클릭 한 번으로 내 시스템용 패키지를 바로 다운로드하세요.",
       dl_all_releases: "모든 릴리스 및 SHA-256 체크섬 보기 →",
       dl_rec: "현재 OS",
       dl_win_desc: "무설치 포터블 ZIP 버전. 전체 압축 해제 후 CUBE-TO-XMP.exe를 실행하세요 (_internal 폴더 유지).",

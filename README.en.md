@@ -4,7 +4,7 @@
 
 Free, portable, and 100% offline. Your photos and LUT files stay on your computer and are never uploaded anywhere.
 
-[**Official Website & Online Tryout**](https://owenwhw.github.io/CUBE-to-XMP/?lang=en) · [Download Latest v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Older Versions & Checksums](docs/DOWNLOADS.md) · [简体中文](README.md)
+[**Official Website & Online Tryout**](https://owenwhw.github.io/CUBE-to-XMP/?lang=en) · [Download Latest v3.1.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [Older Versions & Checksums](docs/DOWNLOADS.md) · [简体中文](README.md)
 
 ![CUBE TO XMP Darkroom Studio: drag the divider to compare original and graded results in real time](docs/images/studio.png)
 
@@ -60,14 +60,14 @@ Choose from **11 built-in frame styles** that automatically read your camera mod
 
 ## Download & Run
 
-No Python setup required — grab the ZIP for your system on the [v3.0.0 release page](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0):
+No Python setup required — grab the ZIP for your system on the [v3.1.0 release page](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.1.0):
 
 | System | Download | How to open |
 | --- | --- | --- |
-| **Windows** | `CUBE-TO-XMP-v3.0.0-windows-x64.zip` | Extract the full folder and run `CUBE-TO-XMP.exe` (keep `_internal` next to it). |
-| **Mac (Apple Silicon)** | `CUBE-TO-XMP-v3.0.0-macos-arm64.zip` | Extract and open `CUBE-TO-XMP.app`. |
-| **Mac (Intel)** | `CUBE-TO-XMP-v3.0.0-macos-x64.zip` | Extract and open `CUBE-TO-XMP.app`. |
-| **Linux (Ubuntu 24.04)** | `CUBE-TO-XMP-v3.0.0-linux-x64.zip` | Extract and run `CUBE-TO-XMP/CUBE-TO-XMP`. |
+| **Windows** | `CUBE-TO-XMP-v3.1.0-windows-x64.zip` | Extract the full folder and run `CUBE-TO-XMP.exe` (keep `_internal` next to it). |
+| **Mac (Apple Silicon)** | `CUBE-TO-XMP-v3.1.0-macos-arm64.zip` | Extract and open `CUBE-TO-XMP.app`. |
+| **Mac (Intel)** | `CUBE-TO-XMP-v3.1.0-macos-x64.zip` | Extract and open `CUBE-TO-XMP.app`. |
+| **Linux (Ubuntu 24.04)** | `CUBE-TO-XMP-v3.1.0-linux-x64.zip` | Extract and run `CUBE-TO-XMP/CUBE-TO-XMP`. |
 
 > **macOS note**: The app is unsigned, so macOS may ask you to confirm opening it under *System Settings → Privacy & Security* the first time.
 
@@ -114,4 +114,4 @@ py -3.12 -m venv .venv
 
 </details>
 
-[MIT License](LICENSE) · [v3.0.0 Release Notes](docs/RELEASE_v3.0.0.md) · [All Downloads](docs/DOWNLOADS.md)
+[MIT License](LICENSE) · [v3.1.0 Release Notes](docs/RELEASE_v3.1.0.md) · [All Downloads](docs/DOWNLOADS.md)

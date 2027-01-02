@@ -4,7 +4,7 @@
 
 免费、免安装、纯本地运行——你的照片和滤镜文件全程留在自己电脑里，不会上传到任何服务器。
 
-[**访问官方网站 & 在线试转**](https://owenwhw.github.io/CUBE-to-XMP/) · [下载最新版 v3.0.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [历史版本与校验](docs/DOWNLOADS.md) · [English](README.en.md)
+[**访问官方网站 & 在线试转**](https://owenwhw.github.io/CUBE-to-XMP/) · [下载最新版 v3.1.0](https://github.com/OwenWhw/CUBE-to-XMP/releases/latest) · [历史版本与校验](docs/DOWNLOADS.md) · [English](README.en.md)
 
 ![CUBE TO XMP 暗房调色工作台：左右拖动即可实时对比原片与调色效果](docs/images/studio.png)
 
@@ -61,14 +61,14 @@
 
 ## 下载与使用
 
-不需要安装 Python 或配置环境，去 [v3.0.0 发布页](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.0.0) 下载对应系统的压缩包即可：
+不需要安装 Python 或配置环境，去 [v3.1.0 发布页](https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.1.0) 下载对应系统的压缩包即可：
 
 | 你的电脑 | 下载哪个文件 | 怎么打开 |
 | --- | --- | --- |
-| **Windows** | `CUBE-TO-XMP-v3.0.0-windows-x64.zip` | 完整解压后，双击 `CUBE-TO-XMP.exe`（不要把旁边的 `_internal` 文件夹删掉）。 |
-| **Mac（M1/M2/M3/M4 芯片）** | `CUBE-TO-XMP-v3.0.0-macos-arm64.zip` | 解压后打开 `CUBE-TO-XMP.app`。 |
-| **Mac（Intel 芯片）** | `CUBE-TO-XMP-v3.0.0-macos-x64.zip` | 解压后打开 `CUBE-TO-XMP.app`。 |
-| **Linux（Ubuntu 等）** | `CUBE-TO-XMP-v3.0.0-linux-x64.zip` | 解压后运行 `CUBE-TO-XMP/CUBE-TO-XMP`。 |
+| **Windows** | `CUBE-TO-XMP-v3.1.0-windows-x64.zip` | 完整解压后，双击 `CUBE-TO-XMP.exe`（不要把旁边的 `_internal` 文件夹删掉）。 |
+| **Mac（M1/M2/M3/M4 芯片）** | `CUBE-TO-XMP-v3.1.0-macos-arm64.zip` | 解压后打开 `CUBE-TO-XMP.app`。 |
+| **Mac（Intel 芯片）** | `CUBE-TO-XMP-v3.1.0-macos-x64.zip` | 解压后打开 `CUBE-TO-XMP.app`。 |
+| **Linux（Ubuntu 等）** | `CUBE-TO-XMP-v3.1.0-linux-x64.zip` | 解压后运行 `CUBE-TO-XMP/CUBE-TO-XMP`。 |
 
 > **Mac 用户提示**：因为软件没有购买苹果开发者签名，首次打开如果提示“无法验证开发者”，在「系统设置 → 隐私与安全性」里点一下「仍要打开」即可。
 
@@ -125,4 +125,4 @@ py -3.12 -m venv .venv
 
 </details>
 
-[MIT License](LICENSE) · [v3.0.0 更新内容](docs/RELEASE_v3.0.0.md) · [所有历史版本](docs/DOWNLOADS.md)
+[MIT License](LICENSE) · [v3.1.0 更新内容](docs/RELEASE_v3.1.0.md) · [所有历史版本](docs/DOWNLOADS.md)

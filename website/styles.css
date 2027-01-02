@@ -2071,6 +2071,15 @@ summary:focus-visible,
   color: var(--color-ink);
 }
 
+.dl-update-note {
+  margin: 18px auto 0;
+  max-width: 720px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--color-ink-muted);
+}
+
 .copy-mini-btn {
   color: var(--color-ink-muted);
   font-family: var(--font-mono);
