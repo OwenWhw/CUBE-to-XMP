@@ -1553,8 +1553,8 @@
     const wrapW = overrideWrapW !== null ? overrideWrapW : ($('film-strip-wrap')?.clientWidth || 640);
     const cols = window.innerWidth <= 860 ? 4 : window.innerWidth <= 1080 ? 6 : 8;
     const gap = 6;
-    const thumbW = Math.max(48, (wrapW - 8 - (cols - 1) * gap) / cols - 8);
-    return Math.ceil(thumbW * (2 / 3) + 32);
+    const thumbW = Math.max(48, (wrapW - 15 - (cols - 1) * gap) / cols - 8);
+    return Math.ceil(thumbW * (2 / 3) + 38);
   }
 
   function measureExpandedDockHeight() {
@@ -3024,11 +3024,16 @@
     clearTimeout(sidebarSyncTimer);
     if (canAnimate) {
       sidebarSyncTimer = setTimeout(() => {
-        document.body.classList.remove('is-sidebar-animating');
+        // Sync the real tray height while the height transition is still
+        // active, then drop the animating class once it has settled, so
+        // any residual pixel difference eases instead of snapping.
+        syncDockTrayHeight();
         fitCompareStage();
         renderFilmSprockets();
-        syncDockTrayHeight();
         syncAllGliders(true);
+        sidebarSyncTimer = setTimeout(() => {
+          document.body.classList.remove('is-sidebar-animating');
+        }, 260);
       }, 250);
     } else {
       requestAnimationFrame(() => {
@@ -3230,11 +3235,61 @@
     if (checkedPhotoIds.size > 0) removePhotosAction([...checkedPhotoIds]);
   };
 
-  $('theme-toggle').onclick = async () => {
-    if (!state) return;
-    const nextTheme = state.settings.theme === 'dark' ? 'light' : 'dark';
+  let themeSwitchAnim = null;
+  let themeRevealCleanupTimer = 0;
+  function themeOrigin(event, el) {
+    if (event && (event.clientX || event.clientY)) return {x: event.clientX, y: event.clientY};
+    const rect = el?.getBoundingClientRect?.();
+    if (rect && rect.width) return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+    return {x: window.innerWidth - 70, y: 32};
+  }
+
+  async function switchTheme(nextTheme, event, el) {
+    if (!state || state.settings.theme === nextTheme) return;
     const updated = await call('update_settings', {theme: nextTheme});
-    if (updated) { state.settings = updated; render(state); }
+    if (!updated) return;
+    // Theme is pure CSS: swapping settings alone re-themes the whole UI.
+    // A full render() here would rebuild cards/canvas inside the transition
+    // capture and cause visible jank, so apply settings directly.
+    const applyTheme = () => { state.settings = updated; applySettings(); };
+    const root = document.documentElement;
+    if (!motionOn() || themeSwitchAnim) { applyTheme(); return; }
+    const origin = themeOrigin(event, el);
+    root.style.setProperty('--theme-origin-x', `${Math.round(origin.x)}px`);
+    root.style.setProperty('--theme-origin-y', `${Math.round(origin.y)}px`);
+    if (typeof document.startViewTransition === 'function') {
+      clearTimeout(themeRevealCleanupTimer);
+      root.classList.add('theme-reveal-active');
+      let transition;
+      try {
+        transition = document.startViewTransition(() => applyTheme());
+      } catch (_) {
+        root.classList.remove('theme-reveal-active');
+        applyTheme();
+        return;
+      }
+      // The circle expansion is a compositor CSS animation on the snapshot
+      // (GSAP still drives the fallback dip below); drive the guard with the
+      // transition itself so a re-click mid-reveal applies instantly.
+      themeSwitchAnim = transition;
+      try { await transition.finished; } catch (_) {}
+      themeSwitchAnim = null;
+      // Defer removing the reveal class: doing it in the finished frame
+      // forces a full style recalc that shows up as a hitch on the swap.
+      themeRevealCleanupTimer = setTimeout(() => root.classList.remove('theme-reveal-active'), 250);
+      return;
+    }
+    // No View Transition support: GSAP blur-dip out, swap, and ease back in.
+    themeSwitchAnim = window.gsap.timeline({onComplete: () => { themeSwitchAnim = null; }})
+      .to(root, {opacity: 0.3, filter: 'blur(6px)', scale: 0.995, duration: 0.18, ease: 'power2.in'})
+      .add(() => applyTheme())
+      .to(root, {opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.4, ease: 'power3.out', clearProps: 'opacity,filter,transform'});
+    await themeSwitchAnim;
+  }
+
+  $('theme-toggle').onclick = event => {
+    if (!state) return;
+    switchTheme(state.settings.theme === 'dark' ? 'light' : 'dark', event, $('theme-toggle'));
   };
   $('settings-toggle').onclick = () => setSettingsOpen($('settings-panel').hidden);
   $('settings-close').onclick = () => { setSettingsOpen(false); $('settings-toggle').focus(); };
@@ -3286,6 +3341,11 @@
     const key = button.parentElement.dataset.setting;
     const value = key === 'motion' ? button.dataset.value === 'true' : button.dataset.value;
     if (state.settings[key] === value) return;
+    if (key === 'theme') {
+      await switchTheme(value, null, button);
+      toast(tr('settingsSaved'));
+      return;
+    }
     const updated = await call('update_settings', {[key]: value});
     if (updated) { state.settings = updated; render(state); toast(tr('settingsSaved')); }
   });
@@ -3310,7 +3370,7 @@
   });
 
   document.addEventListener('click', async event => {
-    if (!$('settings-panel').hidden && !event.target.closest('.settings-wrap')) setSettingsOpen(false);
+    if (!$('settings-panel').hidden && !event.target.closest('.settings-wrap') && !event.target.closest('#vf-scrollbars-layer')) setSettingsOpen(false);
     const action = event.target.closest('[data-select],[data-remove],[data-edit],[data-toggle-pin],[data-unpin],[data-open-picker],[data-quick-import],[data-pin-add],[data-select-photo],[data-open-photo],[data-check-photo],[data-remove-photo],[data-apply-recipe],[data-del-recipe],[data-folder],[data-view],[data-window]');
     if (!action) return;
     if (action.dataset.view) setView(action.dataset.view);
@@ -3781,6 +3841,7 @@
     if (!tipEl) return;
     let activeTarget = null;
     let showTimer = 0;
+    let pointerDown = false;
 
     function migrateTitle(el) {
       if (!el || !el.getAttribute) return '';
@@ -3826,6 +3887,7 @@
     }
 
     document.addEventListener('pointerover', event => {
+      if (pointerDown) { hideTip(); return; }
       const target = event.target.closest?.('[title],[data-tip]');
       if (!target) { hideTip(); return; }
       const text = migrateTitle(target);
@@ -3834,7 +3896,7 @@
       hideTip();
       activeTarget = target;
       showTimer = setTimeout(() => {
-        if (activeTarget === target) showTip(target, migrateTitle(target) || text);
+        if (activeTarget === target && !pointerDown) showTip(target, migrateTitle(target) || text);
       }, 300);
     }, {passive: true});
 
@@ -3845,11 +3907,13 @@
       hideTip();
     }, {passive: true});
 
-    document.addEventListener('pointerdown', hideTip, {passive: true, capture: true});
+    document.addEventListener('pointerdown', () => { pointerDown = true; hideTip(); }, {passive: true, capture: true});
+    document.addEventListener('pointerup', () => { pointerDown = false; }, {passive: true, capture: true});
+    document.addEventListener('pointercancel', () => { pointerDown = false; }, {passive: true, capture: true});
     document.addEventListener('wheel', hideTip, {passive: true, capture: true});
     document.addEventListener('scroll', hideTip, {passive: true, capture: true});
     document.addEventListener('keydown', hideTip, {passive: true, capture: true});
-    window.addEventListener('blur', hideTip);
+    window.addEventListener('blur', () => { pointerDown = false; hideTip(); });
   })();
 
   /* Unified custom dropdown for #output-size (replaces native OS square popup) */
@@ -4126,12 +4190,23 @@
       track.addEventListener('pointerdown', e => {
         if (e.target === thumb || maxScroll <= 0) return;
         e.preventDefault();
-        const tr = track.getBoundingClientRect();
-        const p = Math.max(0, Math.min(1, (e.clientY - tr.top) / Math.max(1, tr.height)));
-        const target = p * maxScroll;
-        if (host.__lenis) host.__lenis.scrollTo(target, {immediate: true});
+        e.stopPropagation();
+        // Clicking the track pages one screen toward the click instead of
+        // jumping straight to that proportional position.
+        const thumbRect = thumb.getBoundingClientRect();
+        const dir = e.clientY < thumbRect.top + thumbRect.height / 2 ? -1 : 1;
+        const target = Math.max(0, Math.min(maxScroll, host.scrollTop + dir * host.clientHeight * 0.9));
+        if (host.__lenis) host.__lenis.scrollTo(target);
         else host.scrollTop = target;
       });
+
+      // Scrollbar interactions are not document clicks: swallow the click
+      // that follows a drag so outside-click handlers (e.g. closing the
+      // settings panel) do not fire when a drag ends on the bar.
+      const swallowBarClick = e => { e.preventDefault(); e.stopPropagation(); };
+      thumb.addEventListener('click', swallowBarClick);
+      track.addEventListener('click', swallowBarClick);
+      bar.addEventListener('click', swallowBarClick);
 
       entries.push({host, bar, update});
     });
