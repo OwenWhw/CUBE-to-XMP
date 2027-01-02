@@ -161,6 +161,10 @@ class PhotoGraderTests(unittest.TestCase):
         self.assertEqual(res["data"]["addedCount"], 1)
         self.assertEqual(res["data"]["lutsAdded"], 1)
         self.assertEqual(len(res["data"]["photos"]), 1)
+        pid = res["data"]["photos"][0]["id"]
+        rem = bridge.remove_photos([pid])
+        self.assertTrue(rem["ok"], rem)
+        self.assertEqual(len(rem["data"]["photos"]), 0)
 
     def test_split_tone_halation_aberration_flip_recipes_prefs_and_batch_convert(self):
         img = Image.new("RGB", (180, 120), (40, 40, 40))
@@ -283,6 +287,147 @@ class PhotoGraderTests(unittest.TestCase):
         with Image.open(files[0]) as im0, Image.open(files[1]) as im1:
             self.assertEqual(im0.size, (600, 900))
             self.assertEqual(im1.size, (1000, 650))
+
+    def test_raw_detection_mocked_decode_and_exif_export(self):
+        from io import BytesIO
+        from unittest import mock
+        import numpy as np
+        from photo_grader import export_graded_photo, is_raw_path, is_raw_supported, load_photo_image, _load_font
+
+        self.assertTrue(is_raw_supported())
+        for ext in (".RAF", ".arw", ".CR3", ".nef", ".dng", ".rw2", ".orf"):
+            self.assertTrue(is_raw_path(f"sample{ext}"))
+        self.assertFalse(is_raw_path("sample.jpg"))
+        self.assertIsNotNone(_load_font(18, bold=True, mono=False))
+
+        # Verify pywebview file dialog filter accepts PHOTO_DIALOG_FILTER
+        from webview.util import parse_file_type
+        from web_studio import PHOTO_DIALOG_FILTER
+        for filt in PHOTO_DIALOG_FILTER:
+            desc, exts = parse_file_type(filt)
+            self.assertTrue(desc)
+            self.assertIn("*.jpg", exts)
+            self.assertIn("*.raf", exts)
+
+        # Build a tiny JPEG thumb with EXIF camera model to simulate RAW embedded preview
+        thumb_buf = BytesIO()
+        sample_im = Image.new("RGB", (64, 48), (120, 150, 180))
+        exif = sample_im.getexif()
+        exif[271] = "FUJIFILM"
+        exif[272] = "X-T5"
+        sample_im.save(thumb_buf, format="JPEG", exif=exif.tobytes())
+        thumb_bytes = thumb_buf.getvalue()
+
+        fake_rgb = np.full((120, 160, 3), (100, 140, 180), dtype=np.uint8)
+        raw_path = self.tmp / "DSCF0001.RAF"
+        raw_path.write_bytes(b"FAKE_RAW_HEADER")
+        out_jpg = self.tmp / "DSCF0001_out.jpg"
+
+        class FakeRawCtx:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def postprocess(self, **kwargs):
+                self.kwargs = kwargs
+                return fake_rgb
+
+            def extract_thumb(self):
+                return mock.Mock(format=rawpy_mod.ThumbFormat.JPEG, data=thumb_bytes)
+
+        import rawpy as rawpy_mod
+        with mock.patch.object(rawpy_mod, "imread", return_value=FakeRawCtx()):
+            decoded = load_photo_image(raw_path, full_res=False)
+            self.assertEqual(decoded.size, (160, 120))
+            res = export_graded_photo(raw_path, out_jpg, {"exposure": 0.1}, keep_exif=True)
+            self.assertTrue(res.output_path.is_file())
+            self.assertEqual((res.width, res.height), (160, 120))
+            with Image.open(out_jpg) as saved:
+                saved_exif = saved.getexif()
+                self.assertEqual(saved_exif.get(272), "X-T5")
+
+    def test_update_checker_parsing_fallback_offline_and_ignore(self):
+        from unittest import mock
+        import json
+        from web_studio import APP_VERSION, _parse_version_tuple, fetch_latest_release_info
+
+        self.assertEqual(APP_VERSION, "3.1.0")
+        self.assertGreater(_parse_version_tuple("v3.2.0"), _parse_version_tuple("3.1.0"))
+        self.assertEqual(_parse_version_tuple("v3.1.0"), _parse_version_tuple("3.1.0"))
+
+        # Simulate website version.json format
+        payload = json.dumps({
+            "version": "3.2.0",
+            "releaseUrl": "https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.2.0",
+            "notes": "Test update notes",
+        }).encode("utf-8")
+
+        class FakeResp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return payload
+
+        with mock.patch("urllib.request.urlopen", return_value=FakeResp()):
+            info = fetch_latest_release_info(urls=("https://example.com/version.json",))
+            self.assertEqual(info["version"], "3.2.0")
+
+        bridge = StudioBridge(ROOT, self.tmp / "library")
+        with mock.patch("web_studio.fetch_latest_release_info", return_value={
+            "version": "3.2.0",
+            "releaseUrl": "https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.2.0",
+            "notes": "New features",
+        }):
+            res = bridge.check_updates(force=False)
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["data"]["hasUpdate"])
+            self.assertFalse(res["data"]["ignored"])
+
+            bridge.update_preferences({"ignoredUpdateVersion": "3.2.0"})
+            res_ignored = bridge.check_updates(force=False)
+            self.assertTrue(res_ignored["data"]["ignored"])
+            res_forced = bridge.check_updates(force=True)
+            self.assertFalse(res_forced["data"]["ignored"])
+
+        # Offline silent mode never errors
+        with mock.patch("web_studio.fetch_latest_release_info", side_effect=RuntimeError("timeout")):
+            res_off = bridge.check_updates(force=False)
+            self.assertTrue(res_off["ok"])
+            self.assertTrue(res_off["data"]["offline"])
+            res_off_force = bridge.check_updates(force=True)
+            self.assertFalse(res_off_force["ok"])
+
+    def test_perspective_straighten_stretch_and_custom_crop(self):
+        # Solid bright image to verify zero black borders after perspective & straighten
+        img = Image.new("RGB", (400, 300), (200, 160, 120))
+        persp = grade_image(img, {"perspV": 0.6, "perspH": -0.4})
+        self.assertEqual(persp.size, (400, 300))
+        for px in (persp.getpixel((0, 0)), persp.getpixel((399, 0)), persp.getpixel((0, 299)), persp.getpixel((399, 299))):
+            self.assertGreater(px[0], 170)
+
+        rot = grade_image(img, {"straighten": 15.0})
+        self.assertLess(rot.width, 400)
+        self.assertLess(rot.height, 300)
+        for px in (rot.getpixel((0, 0)), rot.getpixel((rot.width - 1, 0)), rot.getpixel((0, rot.height - 1)), rot.getpixel((rot.width - 1, rot.height - 1))):
+            self.assertGreater(px[0], 170)
+
+        stretched = grade_image(img, {"aspectStretch": 0.4})
+        self.assertGreater(stretched.width, 400)
+        self.assertLess(stretched.height, 300)
+
+        custom = grade_image(img, {"cropAspect": "custom", "cropX": 0.1, "cropY": 0.2, "cropW": 0.5, "cropH": 0.5})
+        self.assertEqual(custom.size, (200, 150))
+
+        # Clamp crop box inside [0, 1] x [0, 1]
+        from photo_grader import normalize_params
+        clamped = normalize_params({"cropX": 0.8, "cropY": 0.7, "cropW": 0.5, "cropH": 0.6})
+        self.assertLessEqual(clamped["cropX"] + clamped["cropW"], 1.0001)
+        self.assertLessEqual(clamped["cropY"] + clamped["cropH"], 1.0001)
+
+        # XPAN 65:24 ratio
+        xpan = grade_image(img, {"cropAspect": "65:24"})
+        self.assertAlmostEqual(xpan.width / xpan.height, 65.0 / 24.0, delta=0.05)
 
 
 if __name__ == "__main__":

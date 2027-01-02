@@ -105,10 +105,8 @@ class ConversionService:
         return document
 
     def load_photo(self, path):
-        with Image.open(path) as source:
-            photo = ImageOps.exif_transpose(source).convert("RGB")
-            photo.thumbnail((2560, 1920), Image.Resampling.LANCZOS)
-            return photo.copy()
+        from photo_grader import load_photo_image
+        return load_photo_image(path, max_size=(2560, 1920), full_res=False)
 
     def preview(self, photo, document):
         if document is None:

@@ -13,7 +13,10 @@ import sys
 import tempfile
 from threading import RLock, Thread
 import time
+import urllib.error
+import urllib.request
 import uuid
+import webbrowser
 
 from PIL import Image
 import webview
@@ -21,6 +24,7 @@ import webview
 from conversion_service import ConversionService, LutDocument
 from lut_library import LutLibrary
 from photo_grader import (
+    PHOTO_EXTS,
     analyze_photo_auto_grade,
     bake_recipe_to_samples,
     copy_image_to_clipboard,
@@ -30,6 +34,8 @@ from photo_grader import (
     export_graded_photo,
     extract_exif_meta,
     grade_image,
+    is_raw_path,
+    is_raw_supported,
     normalize_params,
 )
 from window_chrome import (
@@ -40,8 +46,60 @@ from window_chrome import (
 )
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+APP_VERSION = "3.1.0"
+UPDATE_FEED_URLS = (
+    "https://owenwhw.github.io/CUBE-to-XMP/version.json",
+    "https://api.github.com/repos/OwenWhw/CUBE-to-XMP/releases/latest",
+)
+RELEASES_PAGE_URL = "https://github.com/OwenWhw/CUBE-to-XMP/releases/latest"
 PREVIEW_CACHE_LIMIT = 16
-PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
+PHOTO_DIALOG_FILTER = (
+    "Photos and RAW (*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp;*.webp;*.raf;*.arw;*.cr2;*.cr3;*.nef;*.nrw;*.dng;*.rw2;*.orf;*.pef;*.srw)",
+)
+
+
+def _parse_version_tuple(text):
+    clean = str(text or "").strip().lstrip("vV")
+    parts = []
+    for seg in clean.split("."):
+        match = re.match(r"(\d+)", seg)
+        if not match:
+            break
+        parts.append(int(match.group(1)))
+    return tuple(parts) if parts else (0,)
+
+
+def fetch_latest_release_info(urls=UPDATE_FEED_URLS, timeout=5.0):
+    """Fetch latest release metadata from website version.json first, GitHub API as fallback."""
+    last_err = None
+    for url in urls:
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": f"CUBE-TO-XMP/{APP_VERSION}", "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(data, dict):
+                continue
+            raw_ver = data.get("version") or data.get("tag_name") or ""
+            ver = str(raw_ver).strip().lstrip("vV")
+            if not ver:
+                continue
+            release_url = str(data.get("releaseUrl") or data.get("html_url") or RELEASES_PAGE_URL).strip()
+            if not (release_url.startswith("https://") or release_url.startswith("http://")):
+                release_url = RELEASES_PAGE_URL
+            notes = str(data.get("notes") or data.get("body") or "").strip()
+            return {
+                "version": ver,
+                "releaseUrl": release_url,
+                "notes": notes[:1200],
+                "source": url,
+            }
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            last_err = exc
+            continue
+    raise RuntimeError(f"无法连接到更新服务器：{last_err}" if last_err else "无法获取更新信息。")
 
 
 def open_local_folder(folder):
@@ -111,6 +169,7 @@ class StudioBridge:
             "thumb": thumb,
             "original": original,
             "exif": exif,
+            "isRaw": is_raw_path(path),
             "width": photo.width,
             "height": photo.height,
         }
@@ -222,6 +281,8 @@ class StudioBridge:
             "keepExif": True,
             "filenameSuffix": "{lut}",
             "defaultSignature": "",
+            "autoCheckUpdates": True,
+            "ignoredUpdateVersion": "",
         }
         try:
             saved = json.loads(self._prefs_path.read_text(encoding="utf-8"))
@@ -245,6 +306,10 @@ class StudioBridge:
             defaults["filenameSuffix"] = saved["filenameSuffix"]
         if isinstance(saved.get("defaultSignature"), str):
             defaults["defaultSignature"] = " ".join(saved["defaultSignature"].split())[:60]
+        if isinstance(saved.get("autoCheckUpdates"), bool):
+            defaults["autoCheckUpdates"] = saved["autoCheckUpdates"]
+        if isinstance(saved.get("ignoredUpdateVersion"), str):
+            defaults["ignoredUpdateVersion"] = saved["ignoredUpdateVersion"].strip().lstrip("vV")[:32]
         return defaults
 
     def _atomic_write_json(self, path, payload, prefix):
@@ -284,6 +349,10 @@ class StudioBridge:
             if "defaultSignature" in changes:
                 val = changes["defaultSignature"]
                 updated["defaultSignature"] = " ".join(str(val or "").split())[:60]
+            if "autoCheckUpdates" in changes:
+                updated["autoCheckUpdates"] = bool(changes["autoCheckUpdates"])
+            if "ignoredUpdateVersion" in changes:
+                updated["ignoredUpdateVersion"] = str(changes["ignoredUpdateVersion"] or "").strip().lstrip("vV")[:32]
             self._atomic_write_json(self._prefs_path, updated, ".prefs-")
             self._prefs = updated
             return updated.copy()
@@ -450,6 +519,7 @@ class StudioBridge:
         return [
             {"id": p["id"], "name": p["name"], "thumb": p["thumb"],
              "width": p["width"], "height": p["height"],
+             "isRaw": bool(p.get("isRaw")),
              "exif": p.get("exif") or {}}
             for p in self._photos
         ]
@@ -476,6 +546,8 @@ class StudioBridge:
             "recipes": list(self._recipes),
             "onboardingDone": self._onboarding_done,
             "libraryPath": str(self._library.data_root),
+            "appVersion": APP_VERSION,
+            "rawSupported": is_raw_supported(),
         }
 
     def state(self):
@@ -608,7 +680,7 @@ class StudioBridge:
         """Single-photo chooser (kept backward compatible for tests)."""
         def action():
             paths = self._window.create_file_dialog(webview.FileDialog.OPEN,
-                       file_types=("Photos (*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp;*.webp)",))
+                       file_types=PHOTO_DIALOG_FILTER)
             if not paths:
                 return self._state()
             return self._add_photo_paths([paths[0]], append=False)
@@ -618,7 +690,7 @@ class StudioBridge:
         """Import one or multiple photos into the Lightroom-style photo library."""
         def action():
             paths = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True,
-                       file_types=("Photos (*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp;*.webp)",))
+                       file_types=PHOTO_DIALOG_FILTER)
             if not paths:
                 return {"cancelled": True}
             return self._add_photo_paths(paths, append=append)
@@ -658,9 +730,8 @@ class StudioBridge:
 
     def remove_photos(self, photo_ids):
         def action():
-            if not isinstance(photo_ids, list):
-                photo_ids = [photo_ids]
-            remove_set = set(photo_ids)
+            ids = photo_ids if isinstance(photo_ids, list) else [photo_ids]
+            remove_set = set(ids)
             if not remove_set:
                 return self._state(False)
             was_active = self._active_photo_id in remove_set
@@ -1056,6 +1127,37 @@ class StudioBridge:
     def open_library_folder(self):
         return self._reply(lambda: open_local_folder(self._library.data_root) or True)
 
+    def check_updates(self, force=False):
+        try:
+            latest = fetch_latest_release_info()
+        except RuntimeError as exc:
+            if force:
+                return {"ok": False, "error": str(exc)}
+            return {"ok": True, "data": {"hasUpdate": False, "offline": True, "currentVersion": APP_VERSION, "error": str(exc)}}
+        with self._lock:
+            ignored = self._prefs.get("ignoredUpdateVersion", "")
+        has_update = _parse_version_tuple(latest["version"]) > _parse_version_tuple(APP_VERSION)
+        return {
+            "ok": True,
+            "data": {
+                "hasUpdate": has_update,
+                "ignored": bool(has_update and not force and ignored == latest["version"]),
+                "currentVersion": APP_VERSION,
+                "latestVersion": latest["version"],
+                "releaseUrl": latest["releaseUrl"],
+                "notes": latest["notes"],
+            },
+        }
+
+    def open_external_url(self, url):
+        def action():
+            target = str(url or "").strip()
+            if not (target.startswith("https://") or target.startswith("http://")):
+                raise ValueError("仅支持打开 http/https 链接。")
+            webbrowser.open(target)
+            return True
+        return self._reply(action)
+
     def window_action(self, command):
         def action():
             if command == "minimize":
@@ -1127,16 +1229,17 @@ def _install_native_drop(window, bridge):
 def main(dev=False):
     bridge = StudioBridge()
     x, y, width, height = get_centered_window_rect(1440, 860)
+    bg = "#1b1b1a" if bridge._settings.get("theme") == "dark" else "#f5f5f2"
     window = webview.create_window("CUBE TO XMP", str(ROOT / "frontend" / "index.html"),
              js_api=bridge, x=x, y=y, width=width, height=height, min_size=(960, 640),
              resizable=True, frameless=sys.platform != "win32", easy_drag=False,
              shadow=sys.platform == "win32",
-             background_color="#f5f5f2", text_select=True)
+             background_color=bg, text_select=True)
     bridge._window = window
     if bridge._settings["motion"]:
         window.events.before_show += prepare_webview_open
     # WinForms applies its border style during Show(), so change it afterwards.
-    window.events.shown += lambda window: reveal_webview_window(
+    window.events.shown += lambda *_args: reveal_webview_window(
         window, bridge._settings["motion"], bridge._settings["theme"], center=True)
     window.events.loaded += lambda *_args: _install_native_drop(window, bridge)
     if dev:

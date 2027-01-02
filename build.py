@@ -12,7 +12,8 @@ def build_executable():
                "--name", NAME, "--distpath", str(ROOT / "dist"),
                "--workpath", str(ROOT / "build" / "web-studio"),
                "--specpath", str(ROOT / "build"),
-               "--collect-all", "webview"]
+               "--collect-all", "webview",
+               "--collect-all", "rawpy"]
     if sys.platform in ("win32", "darwin"):
         command.extend(["--icon", str(ROOT / ("icon.ico" if sys.platform == "win32" else "icon.png"))])
     for source, destination in [("built_in_luts", "built_in_luts"), ("assets", "assets"),

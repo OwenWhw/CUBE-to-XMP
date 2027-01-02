@@ -14,14 +14,61 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+try:
+    import rawpy
+except ImportError:
+    rawpy = None
+
 from lut_core import interpolate_3d
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+
+STANDARD_PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
+RAW_EXTS = {
+    ".raf", ".arw", ".cr2", ".cr3", ".nef", ".nrw",
+    ".dng", ".rw2", ".orf", ".pef", ".srw", ".3fr", ".iiq", ".rwl",
+}
+PHOTO_EXTS = STANDARD_PHOTO_EXTS | RAW_EXTS
+
+
+def is_raw_supported():
+    return rawpy is not None
+
+
+def is_raw_path(path):
+    return Path(path).suffix.lower() in RAW_EXTS
+
+
+def load_photo_image(path, max_size=None, full_res=False):
+    """Load standard bitmap or camera RAW image as an RGB Pillow Image."""
+    target = Path(path)
+    if is_raw_path(target):
+        if rawpy is None:
+            raise RuntimeError("当前环境未安装 rawpy，暂不支持读取相机 RAW 文件。")
+        with rawpy.imread(str(target)) as raw:
+            rgb = raw.postprocess(
+                use_camera_wb=True,
+                half_size=not full_res,
+                highlight_mode=rawpy.HighlightMode.Blend,
+                output_bps=8,
+                no_auto_bright=False,
+            )
+        photo = Image.fromarray(rgb, mode="RGB")
+        if max_size and (photo.width > max_size[0] or photo.height > max_size[1]):
+            photo.thumbnail(max_size, Image.Resampling.LANCZOS)
+        return photo.copy()
+    with Image.open(target) as source:
+        photo = ImageOps.exif_transpose(source).convert("RGB")
+        if max_size and (photo.width > max_size[0] or photo.height > max_size[1]):
+            photo.thumbnail(max_size, Image.Resampling.LANCZOS)
+        return photo.copy()
 
 BORDER_STYLES = (
     "none",
@@ -54,14 +101,18 @@ FRAME_BG_PRESETS = {
 
 CROP_ASPECTS = {
     "free": None,
+    "custom": None,
     "1:1": 1.0,
     "4:5": 4.0 / 5.0,
+    "5:4": 5.0 / 4.0,
     "3:4": 3.0 / 4.0,
+    "4:3": 4.0 / 3.0,
     "2:3": 2.0 / 3.0,
     "3:2": 3.0 / 2.0,
-    "4:3": 4.0 / 3.0,
+    "9:16": 9.0 / 16.0,
     "16:9": 16.0 / 9.0,
     "2.39:1": 2.39,
+    "65:24": 65.0 / 24.0,
 }
 
 HSL_BANDS = (
@@ -97,7 +148,15 @@ DEFAULT_PARAMS = {
     "vignette": 0.0,    # 0.0 .. 1.0
     "grain": 0.0,       # 0.0 .. 1.0
     "cropAspect": "free",
+    "cropX": 0.0,       # 0.0 .. 0.95 (normalized left edge of crop box)
+    "cropY": 0.0,       # 0.0 .. 0.95 (normalized top edge of crop box)
+    "cropW": 1.0,       # 0.05 .. 1.0 (normalized width of crop box)
+    "cropH": 1.0,       # 0.05 .. 1.0 (normalized height of crop box)
     "rotate": 0,        # 0 | 90 | 180 | 270 (degrees clockwise)
+    "straighten": 0.0,  # -45.0 .. +45.0 (degrees clockwise fine rotation)
+    "perspV": 0.0,      # -1.0 .. +1.0 (vertical keystone correction)
+    "perspH": 0.0,      # -1.0 .. +1.0 (horizontal keystone correction)
+    "aspectStretch": 0.0, # -0.4 .. +0.4 (horizontal/vertical stretch balance)
     "flipH": False,
     "flipV": False,
     "border": "none",
@@ -139,6 +198,14 @@ PARAM_BOUNDS = {
     "fade": (0.0, 1.0),
     "vignette": (0.0, 1.0),
     "grain": (0.0, 1.0),
+    "straighten": (-45.0, 45.0),
+    "perspV": (-1.0, 1.0),
+    "perspH": (-1.0, 1.0),
+    "aspectStretch": (-0.4, 0.4),
+    "cropX": (0.0, 0.95),
+    "cropY": (0.0, 0.95),
+    "cropW": (0.05, 1.0),
+    "cropH": (0.05, 1.0),
     "borderScale": (0.5, 1.8),
     "borderRadius": (0.0, 1.0),
     "frameFontScale": (0.75, 1.35),
@@ -198,6 +265,11 @@ def normalize_params(raw=None):
     for skey in ("customCamera", "customSpecs", "customCaption"):
         if skey in raw and isinstance(raw[skey], str):
             result[skey] = " ".join(raw[skey].split())[:80]
+    # Keep normalized free-crop rectangle inside [0, 1] x [0, 1]
+    result["cropW"] = max(0.05, min(1.0, result["cropW"]))
+    result["cropH"] = max(0.05, min(1.0, result["cropH"]))
+    result["cropX"] = max(0.0, min(1.0 - result["cropW"], result["cropX"]))
+    result["cropY"] = max(0.0, min(1.0 - result["cropH"], result["cropY"]))
     return result
 
 
@@ -207,7 +279,17 @@ def is_neutral_params(params, has_lut=False):
         return False
     if p["border"] != "none" or p["cropAspect"] != "free" or p["rotate"] != 0 or p["flipH"] or p["flipV"]:
         return False
-    ignored = {"strength", "borderScale", "borderRadius", "frameFontScale", "splitHiHue", "splitShHue"}
+    if (
+        p["cropX"] > 1e-4
+        or p["cropY"] > 1e-4
+        or abs(p["cropW"] - 1.0) > 1e-4
+        or abs(p["cropH"] - 1.0) > 1e-4
+    ):
+        return False
+    ignored = {
+        "strength", "borderScale", "borderRadius", "frameFontScale",
+        "splitHiHue", "splitShHue", "cropX", "cropY", "cropW", "cropH",
+    }
     return all(abs(p[k]) <= 1e-4 for k in PARAM_BOUNDS if k not in ignored)
 
 
@@ -280,8 +362,105 @@ def _extract_xmp_tags(raw_xmp):
     return found
 
 
+def _extract_exif_from_image(img, info):
+    exif = img.getexif()
+    legacy = {}
+    if hasattr(img, "_getexif"):
+        try:
+            legacy = img._getexif() or {}
+        except Exception:
+            legacy = {}
+    sub = {}
+    if exif:
+        try:
+            sub = exif.get_ifd(0x8769) or {}
+        except Exception:
+            sub = {}
+
+    xmp_raw = img.info.get("xmp") or img.info.get("XML:com.adobe.xmp")
+    if not xmp_raw and hasattr(img, "applist"):
+        for marker, payload in getattr(img, "applist", []) or []:
+            if marker == "APP1" and payload.startswith(b"http://ns.adobe.com/xap/1.0/"):
+                xmp_raw = payload
+                break
+    xmp = _extract_xmp_tags(xmp_raw)
+
+    make = _clean_exif_str((exif.get(271) if exif else None) or legacy.get(271) or xmp.get("make"))
+    model = _clean_exif_str(
+        (exif.get(272) if exif else None)
+        or legacy.get(272)
+        or (exif.get(50708) if exif else None)
+        or legacy.get(50708)
+        or xmp.get("model")
+    )
+    lens_make = _clean_exif_str(sub.get(42035) or legacy.get(42035))
+    lens_model = _clean_exif_str(sub.get(42036) or legacy.get(42036) or xmp.get("lens"))
+    lens = lens_model
+    if lens_make and lens_model and not lens_model.lower().startswith(lens_make.lower()):
+        lens = f"{lens_make} {lens_model}"
+    elif not lens:
+        lens = lens_make
+
+    focal_35 = _rational_to_float(sub.get(41989) or legacy.get(41989))
+    focal_raw = _rational_to_float(sub.get(37386) or legacy.get(37386))
+    focal_val = focal_35 if (focal_35 and focal_35 > 0) else focal_raw
+    fnum = _rational_to_float(sub.get(33437) or legacy.get(33437))
+    exp = _rational_to_float(sub.get(33434) or legacy.get(33434))
+    iso_raw = sub.get(34855) or sub.get(34867) or legacy.get(34855) or legacy.get(34867)
+    if isinstance(iso_raw, (list, tuple)) and iso_raw:
+        iso_raw = iso_raw[0]
+    date_raw = _clean_exif_str(
+        sub.get(36867)
+        or legacy.get(36867)
+        or (exif.get(306) if exif else None)
+        or legacy.get(306)
+    )
+
+    camera = model
+    if make and model and not model.lower().startswith(make.lower()):
+        camera = f"{make} {model}"
+    elif not camera:
+        camera = make
+
+    focal = f"{int(round(focal_val))}mm" if focal_val and focal_val > 0 else ""
+    aperture = f"f/{fnum:.1f}".rstrip("0").rstrip(".") if fnum and fnum > 0 else ""
+    shutter = ""
+    if exp and exp > 0:
+        if exp >= 1.0:
+            shutter = f"{exp:g}s"
+        else:
+            shutter = f"1/{max(1, int(round(1.0 / exp)))}s"
+    iso = f"ISO {int(iso_raw)}" if isinstance(iso_raw, (int, float)) and iso_raw > 0 else ""
+    date = date_raw[:10].replace(":", ".") if len(date_raw) >= 10 else ""
+
+    specs = "  ".join(part for part in (focal, aperture, shutter, iso) if part)
+    parsed = {
+        "make": make, "model": model, "camera": camera, "lens": lens,
+        "focal": focal, "aperture": aperture, "shutter": shutter,
+        "iso": iso, "date": date, "specs": specs,
+    }
+    for k, v in parsed.items():
+        if v and not info.get(k):
+            info[k] = v
+
+
+def _extract_raw_embedded_exif_bytes(source_path):
+    """Extract embedded JPEG bytes & raw EXIF bytes from a camera RAW file when available."""
+    if rawpy is None or not is_raw_path(source_path):
+        return None, None
+    try:
+        with rawpy.imread(str(source_path)) as raw:
+            thumb = raw.extract_thumb()
+        if thumb is not None and getattr(thumb, "format", None) == rawpy.ThumbFormat.JPEG and thumb.data:
+            with Image.open(BytesIO(thumb.data)) as img:
+                return thumb.data, img.info.get("exif")
+    except Exception:
+        return None, None
+    return None, None
+
+
 def extract_exif_meta(source_path):
-    """Extract clean camera/exposure EXIF + XMP metadata using Pillow (zero extra deps)."""
+    """Extract clean camera/exposure EXIF + XMP metadata for standard images and camera RAWs."""
     info = {
         "make": "",
         "model": "",
@@ -294,84 +473,25 @@ def extract_exif_meta(source_path):
         "date": "",
         "specs": "",
     }
+    target = Path(source_path)
+    if is_raw_path(target):
+        thumb_bytes, _ = _extract_raw_embedded_exif_bytes(target)
+        if thumb_bytes:
+            try:
+                with Image.open(BytesIO(thumb_bytes)) as img:
+                    _extract_exif_from_image(img, info)
+            except (OSError, ValueError, RuntimeError):
+                pass
+        if not info["camera"] or not info["specs"]:
+            try:
+                with Image.open(target) as img:
+                    _extract_exif_from_image(img, info)
+            except (OSError, ValueError, RuntimeError):
+                pass
+        return info
     try:
-        with Image.open(source_path) as img:
-            exif = img.getexif()
-            legacy = {}
-            if hasattr(img, "_getexif"):
-                try:
-                    legacy = img._getexif() or {}
-                except Exception:
-                    legacy = {}
-            sub = {}
-            if exif:
-                try:
-                    sub = exif.get_ifd(0x8769) or {}
-                except Exception:
-                    sub = {}
-
-            xmp_raw = img.info.get("xmp") or img.info.get("XML:com.adobe.xmp")
-            if not xmp_raw and hasattr(img, "applist"):
-                for marker, payload in getattr(img, "applist", []) or []:
-                    if marker == "APP1" and payload.startswith(b"http://ns.adobe.com/xap/1.0/"):
-                        xmp_raw = payload
-                        break
-            xmp = _extract_xmp_tags(xmp_raw)
-
-            make = _clean_exif_str((exif.get(271) if exif else None) or legacy.get(271) or xmp.get("make"))
-            model = _clean_exif_str(
-                (exif.get(272) if exif else None)
-                or legacy.get(272)
-                or (exif.get(50708) if exif else None)
-                or legacy.get(50708)
-                or xmp.get("model")
-            )
-            lens_make = _clean_exif_str(sub.get(42035) or legacy.get(42035))
-            lens_model = _clean_exif_str(sub.get(42036) or legacy.get(42036) or xmp.get("lens"))
-            lens = lens_model
-            if lens_make and lens_model and not lens_model.lower().startswith(lens_make.lower()):
-                lens = f"{lens_make} {lens_model}"
-            elif not lens:
-                lens = lens_make
-
-            focal_35 = _rational_to_float(sub.get(41989) or legacy.get(41989))
-            focal_raw = _rational_to_float(sub.get(37386) or legacy.get(37386))
-            focal_val = focal_35 if (focal_35 and focal_35 > 0) else focal_raw
-            fnum = _rational_to_float(sub.get(33437) or legacy.get(33437))
-            exp = _rational_to_float(sub.get(33434) or legacy.get(33434))
-            iso_raw = sub.get(34855) or sub.get(34867) or legacy.get(34855) or legacy.get(34867)
-            if isinstance(iso_raw, (list, tuple)) and iso_raw:
-                iso_raw = iso_raw[0]
-            date_raw = _clean_exif_str(
-                sub.get(36867)
-                or legacy.get(36867)
-                or (exif.get(306) if exif else None)
-                or legacy.get(306)
-            )
-
-            camera = model
-            if make and model and not model.lower().startswith(make.lower()):
-                camera = f"{make} {model}"
-            elif not camera:
-                camera = make
-
-            focal = f"{int(round(focal_val))}mm" if focal_val and focal_val > 0 else ""
-            aperture = f"f/{fnum:.1f}".rstrip("0").rstrip(".") if fnum and fnum > 0 else ""
-            shutter = ""
-            if exp and exp > 0:
-                if exp >= 1.0:
-                    shutter = f"{exp:g}s"
-                else:
-                    shutter = f"1/{max(1, int(round(1.0 / exp)))}s"
-            iso = f"ISO {int(iso_raw)}" if isinstance(iso_raw, (int, float)) and iso_raw > 0 else ""
-            date = date_raw[:10].replace(":", ".") if len(date_raw) >= 10 else ""
-
-            specs = "  ".join(part for part in (focal, aperture, shutter, iso) if part)
-            info.update({
-                "make": make, "model": model, "camera": camera, "lens": lens,
-                "focal": focal, "aperture": aperture, "shutter": shutter,
-                "iso": iso, "date": date, "specs": specs,
-            })
+        with Image.open(target) as img:
+            _extract_exif_from_image(img, info)
     except (OSError, ValueError, RuntimeError):
         pass
     return info
@@ -898,9 +1018,30 @@ def bake_combined_lut(params, document=None, grid_size=33):
 
 
 def copy_image_to_clipboard(image):
-    """Copy a Pillow RGB image onto the Windows system clipboard (CF_DIB, zero deps)."""
+    """Copy a Pillow RGB image onto the system clipboard (Windows / macOS / Linux)."""
+    if sys.platform == "darwin":
+        tmp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as stream:
+                tmp_path = Path(stream.name)
+            image.convert("RGB").save(tmp_path, format="PNG")
+            script = f'set the clipboard to (read (POSIX file "{tmp_path}") as «class PNGf»)'
+            subprocess.run(["osascript", "-e", script], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        finally:
+            if tmp_path and tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
     if sys.platform != "win32":
-        raise RuntimeError("剪贴板图片复制当前仅支持 Windows。")
+        buf = BytesIO()
+        image.convert("RGB").save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+        if shutil.which("wl-copy"):
+            subprocess.run(["wl-copy", "--type", "image/png"], input=png_bytes, check=True)
+            return
+        if shutil.which("xclip"):
+            subprocess.run(["xclip", "-selection", "clipboard", "-t", "image/png"], input=png_bytes, check=True)
+            return
+        raise RuntimeError("当前 Linux 环境未找到 wl-copy 或 xclip 剪贴板工具。")
     buf = BytesIO()
     image.convert("RGB").save(buf, format="BMP")
     dib_data = buf.getvalue()[14:]  # Strip 14-byte BITMAPFILEHEADER -> pure CF_DIB
@@ -943,10 +1084,21 @@ def copy_image_to_clipboard(image):
 
 
 def _load_font(size, bold=False, mono=False):
+    px = max(10, int(size))
     candidates = []
-    if mono and sys.platform == "win32":
-        win_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
-        candidates.extend([win_fonts / ("consolab.ttf" if bold else "consola.ttf")])
+    if mono:
+        if sys.platform == "win32":
+            win_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+            candidates.append(win_fonts / ("consolab.ttf" if bold else "consola.ttf"))
+        elif sys.platform == "darwin":
+            candidates.extend([
+                Path("/System/Library/Fonts/Menlo.ttc"),
+                Path("/System/Library/Fonts/SFNSMono.ttf"),
+            ])
+        else:
+            candidates.extend([
+                Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"),
+            ])
     candidates.extend([
         ROOT / "fonts" / ("Inter-Bold.otf" if bold else "Inter-Regular.otf"),
         ROOT / "fonts" / "Inter-Medium.otf",
@@ -957,13 +1109,29 @@ def _load_font(size, bold=False, mono=False):
             win_fonts / ("msyhbd.ttc" if bold else "msyh.ttc"),
             win_fonts / ("segoeuib.ttf" if bold else "segoeui.ttf"),
         ])
+    elif sys.platform == "darwin":
+        candidates.extend([
+            Path("/System/Library/Fonts/PingFang.ttc"),
+            Path("/System/Library/Fonts/SFNS.ttf"),
+            Path("/System/Library/Fonts/HelveticaNeue.ttc"),
+            Path("/Library/Fonts/Arial Unicode.ttf"),
+        ])
+    else:
+        candidates.extend([
+            Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+            Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        ])
     for path in candidates:
         if path.is_file():
             try:
-                return ImageFont.truetype(str(path), max(10, int(size)))
+                return ImageFont.truetype(str(path), px)
             except OSError:
                 continue
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=px)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 def _apply_sharpen(image, strength):
@@ -1354,8 +1522,65 @@ def _apply_border(image, params, meta=None):
     return image
 
 
+def _solve_perspective_coeffs(dst_pts, src_pts):
+    """Solve 8x8 linear system for Pillow Image.Transform.PERSPECTIVE coefficients (dst -> src)."""
+    matrix = []
+    rhs = []
+    for (x, y), (u, v) in zip(dst_pts, src_pts):
+        matrix.append([x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y])
+        rhs.append(u)
+        matrix.append([0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y])
+        rhs.append(v)
+    n = 8
+    # Gaussian elimination with partial pivoting (pure Python, zero extra dependencies)
+    aug = [row + [val] for row, val in zip(matrix, rhs)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda r: abs(aug[r][col]))
+        if abs(aug[pivot][col]) < 1e-12:
+            return (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+        if pivot != col:
+            aug[col], aug[pivot] = aug[pivot], aug[col]
+        diag = aug[col][col]
+        for j in range(col, n + 1):
+            aug[col][j] /= diag
+        for r in range(n):
+            if r != col:
+                factor = aug[r][col]
+                if factor != 0.0:
+                    for j in range(col, n + 1):
+                        aug[r][j] -= factor * aug[col][j]
+    return tuple(aug[i][n] for i in range(n))
+
+
+def _largest_rotated_rect(w, h, angle_rad):
+    """Compute maximum inscribed axis-aligned rectangle (cw, ch) inside a rotated w x h image."""
+    if w <= 0 or h <= 0:
+        return (1, 1)
+    angle = abs(angle_rad) % math.pi
+    if angle > math.pi / 2:
+        angle = math.pi - angle
+    if angle < 1e-6:
+        return (w, h)
+    sin_a = math.sin(angle)
+    cos_a = math.cos(angle)
+    # Standard closed-form inscribed rectangle inside rotated rectangle
+    width_is_longer = w >= h
+    side_long, side_short = (w, h) if width_is_longer else (h, w)
+    if side_short <= 2.0 * sin_a * cos_a * side_long or abs(sin_a - cos_a) < 1e-6:
+        x = 0.5 * side_short
+        if width_is_longer:
+            wr, hr = x / sin_a, x / cos_a
+        else:
+            wr, hr = x / cos_a, x / sin_a
+    else:
+        cos_2a = cos_a * cos_a - sin_a * sin_a
+        wr = (w * cos_a - h * sin_a) / cos_2a
+        hr = (h * cos_a - w * sin_a) / cos_2a
+    return (max(1, min(w, int(math.floor(wr)))), max(1, min(h, int(math.floor(hr)))))
+
+
 def _apply_geometry(image, params):
-    """Apply clockwise 90-degree rotation, mirror flips, and centered aspect-ratio crop."""
+    """Apply 90° rotate/flip, perspective warp, black-edge-free straighten, stretch, and crop."""
     out = image
     rot = int(params.get("rotate", 0) or 0) % 360
     if rot == 90:
@@ -1368,20 +1593,73 @@ def _apply_geometry(image, params):
         out = ImageOps.mirror(out)
     if params.get("flipV"):
         out = ImageOps.flip(out)
-    aspect_key = params.get("cropAspect", "free")
-    target_ratio = CROP_ASPECTS.get(aspect_key)
-    if target_ratio and out.width > 1 and out.height > 1:
+
+    # Perspective (vertical / horizontal keystone) with guaranteed zero black borders
+    pv = float(params.get("perspV", 0.0) or 0.0)
+    ph = float(params.get("perspH", 0.0) or 0.0)
+    if (abs(pv) > 1e-4 or abs(ph) > 1e-4) and out.width > 4 and out.height > 4:
         w, h = out.size
-        cur_ratio = w / h
-        if abs(cur_ratio - target_ratio) > 1e-3:
-            if cur_ratio > target_ratio:
-                new_w = max(1, int(round(h * target_ratio)))
-                x0 = (w - new_w) // 2
-                out = out.crop((x0, 0, x0 + new_w, h))
-            else:
-                new_h = max(1, int(round(w / target_ratio)))
-                y0 = (h - new_h) // 2
-                out = out.crop((0, y0, w, y0 + new_h))
+        # Inset source corners proportionally so every destination pixel lands inside the image
+        inset_x = abs(pv) * 0.22 * w
+        inset_y = abs(ph) * 0.22 * h
+        tl = (inset_x if pv > 0 else 0.0, inset_y if ph > 0 else 0.0)
+        tr = (w - inset_x if pv > 0 else float(w), inset_y if ph < 0 else 0.0)
+        br = (w - inset_x if pv < 0 else float(w), h - inset_y if ph < 0 else float(h))
+        bl = (inset_x if pv < 0 else 0.0, h - inset_y if ph > 0 else float(h))
+        dst_pts = [(0.0, 0.0), (float(w), 0.0), (float(w), float(h)), (0.0, float(h))]
+        src_pts = [tl, tr, br, bl]
+        coeffs = _solve_perspective_coeffs(dst_pts, src_pts)
+        out = out.transform((w, h), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BICUBIC)
+
+    # Fine straighten rotation + centered max-inscribed rectangle crop (zero black borders)
+    straighten = float(params.get("straighten", 0.0) or 0.0)
+    if abs(straighten) > 1e-3 and out.width > 2 and out.height > 2:
+        w, h = out.size
+        # Positive straighten = clockwise, Pillow rotate() is counter-clockwise
+        rotated = out.rotate(-straighten, resample=Image.Resampling.BICUBIC, expand=True)
+        cw, ch = _largest_rotated_rect(w, h, math.radians(straighten))
+        rx0 = (rotated.width - cw) // 2
+        ry0 = (rotated.height - ch) // 2
+        out = rotated.crop((rx0, ry0, rx0 + cw, ry0 + ch))
+
+    # Area-balanced aspect stretch (-0.4 .. +0.4)
+    stretch = float(params.get("aspectStretch", 0.0) or 0.0)
+    if abs(stretch) > 1e-4 and out.width > 2 and out.height > 2:
+        sx = max(0.6, 1.0 + stretch * 0.5)
+        sy = max(0.6, 1.0 - stretch * 0.5)
+        nw = max(1, int(round(out.width * sx)))
+        nh = max(1, int(round(out.height * sy)))
+        out = out.resize((nw, nh), resample=Image.Resampling.BICUBIC)
+
+    # Custom free-box crop or centered preset aspect ratio crop
+    aspect_key = params.get("cropAspect", "free")
+    cx = float(params.get("cropX", 0.0) or 0.0)
+    cy = float(params.get("cropY", 0.0) or 0.0)
+    cw_n = float(params.get("cropW", 1.0) if params.get("cropW") is not None else 1.0)
+    ch_n = float(params.get("cropH", 1.0) if params.get("cropH") is not None else 1.0)
+    has_custom_box = cx > 1e-4 or cy > 1e-4 or abs(cw_n - 1.0) > 1e-4 or abs(ch_n - 1.0) > 1e-4
+
+    if out.width > 1 and out.height > 1:
+        w, h = out.size
+        if aspect_key == "custom" or has_custom_box:
+            x0 = max(0, min(w - 1, int(round(cx * w))))
+            y0 = max(0, min(h - 1, int(round(cy * h))))
+            bw = max(1, min(w - x0, int(round(cw_n * w))))
+            bh = max(1, min(h - y0, int(round(ch_n * h))))
+            out = out.crop((x0, y0, x0 + bw, y0 + bh))
+        else:
+            target_ratio = CROP_ASPECTS.get(aspect_key)
+            if target_ratio:
+                cur_ratio = w / h
+                if abs(cur_ratio - target_ratio) > 1e-3:
+                    if cur_ratio > target_ratio:
+                        new_w = max(1, int(round(h * target_ratio)))
+                        x0 = (w - new_w) // 2
+                        out = out.crop((x0, 0, x0 + new_w, h))
+                    else:
+                        new_h = max(1, int(round(w / target_ratio)))
+                        y0 = (h - new_h) // 2
+                        out = out.crop((0, y0, w, y0 + new_h))
     return out
 
 
@@ -1428,9 +1706,15 @@ def export_graded_photo(
     exif_meta = extract_exif_meta(source_path)
     if meta:
         exif_meta.update({k: v for k, v in meta.items() if v})
-    with Image.open(source_path) as raw:
-        exif = raw.info.get("exif")
-        photo = ImageOps.exif_transpose(raw).convert("RGB")
+    exif = None
+    if is_raw_path(source_path):
+        if keep_exif:
+            _, exif = _extract_raw_embedded_exif_bytes(source_path)
+        photo = load_photo_image(source_path, full_res=True)
+    else:
+        with Image.open(source_path) as raw:
+            exif = raw.info.get("exif")
+            photo = ImageOps.exif_transpose(raw).convert("RGB")
     graded = grade_image(photo, params, document=document, combined_lut=combined_lut, meta=exif_meta)
     if max_edge and max_edge > 0 and max(graded.size) > max_edge:
         graded.thumbnail((int(max_edge), int(max_edge)), Image.Resampling.LANCZOS)

@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as temp:
             window.evaluate_js("document.querySelector('[data-setting=language] [data-value=en]').click()")
             time.sleep(.35)
             assert window.evaluate_js("document.documentElement.lang") == "en"
-            assert window.evaluate_js("document.querySelector('[data-i18n=filmInspiration]').textContent") == "Film looks"
+            assert window.evaluate_js("document.querySelector('[data-i18n=filmInspiration]').textContent") == "LUT presets"
             window.evaluate_js("document.querySelector('[data-setting=theme] [data-value=dark]').click()")
             time.sleep(.35)
             assert window.evaluate_js("document.documentElement.dataset.theme") == "dark"
@@ -108,6 +108,10 @@ with tempfile.TemporaryDirectory() as temp:
             assert window.evaluate_js("document.documentElement.lang") == "zh-CN"
             window.evaluate_js("document.getElementById('settings-close').click()")
             assert window.evaluate_js("document.getElementById('settings-panel').hidden")
+            assert window.evaluate_js("document.getElementById('check-updates-btn') !== null")
+            assert window.evaluate_js("document.getElementById('current-version-label').textContent.includes('3.1.0')")
+            assert bridge.state()["data"]["appVersion"] == "3.1.0"
+            assert bridge.state()["data"]["rawSupported"] is True
             window.evaluate_js("document.querySelector('[data-view=library]').click()")
             time.sleep(.3)
             assert window.evaluate_js("document.querySelectorAll('#library-grid .library-tile').length") == 7
@@ -175,9 +179,6 @@ with tempfile.TemporaryDirectory() as temp:
             window.evaluate_js("document.getElementById('dock-collapse-toggle').click()")
             assert window.evaluate_js("document.getElementById('film-dock').classList.contains('is-collapsed')")
             window.evaluate_js("document.getElementById('dock-collapse-toggle').click()")
-            window.evaluate_js("document.querySelector('[data-stage-bg] [data-sbg=dark]').click()")
-            assert window.evaluate_js("document.getElementById('compare-viewport').dataset.stageBg") == "dark"
-            window.evaluate_js("document.querySelector('[data-stage-bg] [data-sbg=light]').click()")
             window.evaluate_js("document.getElementById('focus-canvas-toggle').click()")
             assert window.evaluate_js("document.body.classList.contains('focus-canvas')")
             window.evaluate_js("document.getElementById('focus-canvas-toggle').click()")

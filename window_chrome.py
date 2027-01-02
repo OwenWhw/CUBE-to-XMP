@@ -192,16 +192,87 @@ def center_webview_window(window):
         pass
 
 
+def install_webview_restore_size_guard(window):
+    """Prevent WinForms from inflating height/width on restore after WS_CAPTION removal."""
+    if sys.platform != "win32":
+        return
+    try:
+        from System import Action
+        form = window.native
+        if getattr(form, "_cube_restore_guard_installed", False):
+            return
+        form._cube_restore_guard_installed = True
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        user32.GetWindowRect.restype = wintypes.BOOL
+        user32.SetWindowPos.argtypes = [
+            wintypes.HWND, wintypes.HWND, ctypes.c_int,
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT,
+        ]
+        user32.SetWindowPos.restype = wintypes.BOOL
+        hwnd = wintypes.HWND(form.Handle.ToInt64())
+        state = {
+            "last_state": int(form.WindowState),
+            "normal_size": None,
+            "fixing": False,
+            "restore_until": 0.0,
+        }
+        rect = wintypes.RECT()
+        if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            state["normal_size"] = (rect.right - rect.left, rect.bottom - rect.top)
+
+        def snap_back():
+            if state["normal_size"] is None or int(form.WindowState) != 0:
+                return
+            nw, nh = state["normal_size"]
+            cur_rect = wintypes.RECT()
+            if (user32.GetWindowRect(hwnd, ctypes.byref(cur_rect))
+                    and (cur_rect.right - cur_rect.left != nw or cur_rect.bottom - cur_rect.top != nh)):
+                state["fixing"] = True
+                try:
+                    user32.SetWindowPos(hwnd, None, 0, 0, nw, nh, 0x0002 | 0x0004 | 0x0010)
+                finally:
+                    state["fixing"] = False
+
+        def on_size_changed(*_args):
+            if state["fixing"]:
+                return
+            cur = int(form.WindowState)
+            prev = state["last_state"]
+            state["last_state"] = cur
+            now = time.monotonic()
+            if cur == 0:
+                if prev != 0:
+                    state["restore_until"] = now + 0.25
+                    form.BeginInvoke(Action(snap_back))
+                elif now < state["restore_until"]:
+                    form.BeginInvoke(Action(snap_back))
+                else:
+                    cur_rect = wintypes.RECT()
+                    if user32.GetWindowRect(hwnd, ctypes.byref(cur_rect)):
+                        state["normal_size"] = (
+                            cur_rect.right - cur_rect.left,
+                            cur_rect.bottom - cur_rect.top,
+                        )
+
+        form.SizeChanged += on_size_changed
+    except Exception:
+        pass
+
+
 def reveal_webview_window(window, motion=True, theme="light", center=True):
     install_webview_resize_frame(window)
     if center:
         center_webview_window(window)
     color_webview_frame(window, theme)
+    install_webview_restore_size_guard(window)
     if sys.platform != "win32" or not motion:
         return
     try:
-        for step in range(1, 11):
-            window.native.Opacity = step / 10
-            time.sleep(.018)
+        steps = 12
+        for step in range(1, steps + 1):
+            t = step / steps
+            window.native.Opacity = 1.0 - (1.0 - t) ** 2
+            time.sleep(.011)
     finally:
         window.native.Opacity = 1.0
