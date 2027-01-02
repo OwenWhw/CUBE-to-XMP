@@ -3,15 +3,17 @@ import base64
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import hashlib
 from io import BytesIO
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import subprocess
 import sys
 import tempfile
-from threading import RLock, Thread
+from threading import Event, RLock, Thread
 import time
 import urllib.error
 import urllib.request
@@ -69,6 +71,102 @@ def _parse_version_tuple(text):
     return tuple(parts) if parts else (0,)
 
 
+def _release_asset_suffix():
+    machine = platform.machine().lower()
+    if sys.platform.startswith("win"):
+        return "windows-x64"
+    if sys.platform == "darwin":
+        return "macos-arm64" if machine in ("arm64", "aarch64") else "macos-x64"
+    return "linux-x64"
+
+
+def _select_release_asset(assets, version, ext=".zip"):
+    if not isinstance(assets, list):
+        return None
+    suffix = _release_asset_suffix()
+    exact_name = f"CUBE-TO-XMP-v{version}-{suffix}{ext}"
+    fallback = None
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        name = str(asset.get("name") or "").strip()
+        url = str(asset.get("browser_download_url") or "").strip()
+        if not name or not url.startswith(("https://", "http://")):
+            continue
+        try:
+            size = int(asset.get("size") or 0)
+        except (TypeError, ValueError):
+            size = 0
+        candidate = {"name": name, "url": url, "size": size}
+        if name == exact_name:
+            return candidate
+        if fallback is None and name.endswith(f"-{suffix}{ext}"):
+            fallback = candidate
+    return fallback
+
+
+def _release_download_fields(data, version):
+    fields = {"downloadUrl": "", "assetName": "", "assetSize": 0, "checksumUrl": ""}
+    asset = _select_release_asset(data.get("assets"), version)
+    if asset:
+        fields.update(downloadUrl=asset["url"], assetName=asset["name"], assetSize=asset["size"])
+    else:
+        direct = str(data.get("downloadUrl") or "").strip()
+        if direct.startswith(("https://", "http://")):
+            try:
+                size = int(data.get("assetSize") or 0)
+            except (TypeError, ValueError):
+                size = 0
+            fields.update(downloadUrl=direct,
+                          assetName=str(data.get("assetName") or "").strip(), assetSize=size)
+    checksum = _select_release_asset(data.get("assets"), version, ext=".zip.sha256")
+    if checksum:
+        fields["checksumUrl"] = checksum["url"]
+    return fields
+
+
+def _download_file(url, dest, total_hint=0, on_progress=None, cancel_event=None, timeout=30):
+    req = urllib.request.Request(url, headers={"User-Agent": f"CUBE-TO-XMP/{APP_VERSION}"})
+    downloaded = 0
+    with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest, "wb") as fh:
+        total = total_hint or 0
+        headers = getattr(resp, "headers", None)
+        if headers is not None:
+            try:
+                total = int(headers.get("Content-Length") or 0) or total
+            except (TypeError, ValueError):
+                pass
+        while True:
+            if cancel_event is not None and cancel_event.is_set():
+                raise InterruptedError("download cancelled")
+            chunk = resp.read(256 * 1024)
+            if not chunk:
+                break
+            fh.write(chunk)
+            downloaded += len(chunk)
+            if on_progress:
+                on_progress(downloaded, total)
+    return downloaded
+
+
+def _verify_sha256(path, checksum_url):
+    if not checksum_url:
+        return True
+    req = urllib.request.Request(checksum_url, headers={"User-Agent": f"CUBE-TO-XMP/{APP_VERSION}"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        expected = resp.read().decode("utf-8", "ignore").split()[0].lower()
+    if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
+        return True
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while True:
+            chunk = fh.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest() == expected
+
+
 def fetch_latest_release_info(urls=UPDATE_FEED_URLS, timeout=5.0):
     """Fetch latest release metadata from website version.json first, GitHub API as fallback."""
     last_err = None
@@ -95,11 +193,49 @@ def fetch_latest_release_info(urls=UPDATE_FEED_URLS, timeout=5.0):
                 "releaseUrl": release_url,
                 "notes": notes[:1200],
                 "source": url,
+                **_release_download_fields(data, ver),
             }
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             last_err = exc
             continue
     raise RuntimeError(f"无法连接到更新服务器：{last_err}" if last_err else "无法获取更新信息。")
+
+
+NOTICE_FEED_URLS = (
+    "https://raw.githubusercontent.com/OwenWhw/CUBE-to-XMP/main/website/notices.json",
+    "https://owenwhw.github.io/CUBE-to-XMP/notices.json",
+)
+
+
+def fetch_notices(urls=NOTICE_FEED_URLS, timeout=5.0):
+    """Best-effort announcement feed; returns [] when every source fails."""
+    for url in urls:
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": f"CUBE-TO-XMP/{APP_VERSION}", "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get("notices"), list):
+            continue
+        cleaned = []
+        for item in data["notices"]:
+            if not isinstance(item, dict):
+                continue
+            notice_id = str(item.get("id") or "").strip()[:80]
+            title = str(item.get("title") or "").strip()[:80]
+            body = str(item.get("body") or "").strip()[:200]
+            if not notice_id or not (title or body):
+                continue
+            link = str(item.get("url") or "").strip()
+            if link and not link.startswith(("https://", "http://")):
+                link = ""
+            cleaned.append({"id": notice_id, "title": title, "body": body, "url": link})
+        return cleaned[-5:]
+    return []
 
 
 def open_local_folder(folder):
@@ -134,6 +270,9 @@ class StudioBridge:
         self._onboarding_done = self._load_onboarding_done()
         self._prefs = self._load_preferences()
         self._recipes = self._load_recipes()
+        self._update_download = {"status": "idle", "downloaded": 0, "total": 0,
+                                 "path": "", "assetName": "", "error": ""}
+        self._update_cancel = Event()
         self._lock = RLock()
         self._cache_lock = RLock()
         self._window = None
@@ -1128,12 +1267,13 @@ class StudioBridge:
         return self._reply(lambda: open_local_folder(self._library.data_root) or True)
 
     def check_updates(self, force=False):
+        notices = fetch_notices()
         try:
             latest = fetch_latest_release_info()
         except RuntimeError as exc:
             if force:
                 return {"ok": False, "error": str(exc)}
-            return {"ok": True, "data": {"hasUpdate": False, "offline": True, "currentVersion": APP_VERSION, "error": str(exc)}}
+            return {"ok": True, "data": {"hasUpdate": False, "offline": True, "currentVersion": APP_VERSION, "error": str(exc), "notices": notices}}
         with self._lock:
             ignored = self._prefs.get("ignoredUpdateVersion", "")
         has_update = _parse_version_tuple(latest["version"]) > _parse_version_tuple(APP_VERSION)
@@ -1146,8 +1286,77 @@ class StudioBridge:
                 "latestVersion": latest["version"],
                 "releaseUrl": latest["releaseUrl"],
                 "notes": latest["notes"],
+                "notices": notices,
+                "downloadUrl": latest.get("downloadUrl") or "",
+                "assetName": latest.get("assetName") or "",
+                "assetSize": latest.get("assetSize") or 0,
             },
         }
+
+    def _set_update_download(self, **changes):
+        with self._lock:
+            self._update_download.update(changes)
+            return dict(self._update_download)
+
+    def download_latest_update(self):
+        with self._lock:
+            if self._update_download.get("status") == "downloading":
+                return {"ok": True, "data": dict(self._update_download)}
+        try:
+            latest = fetch_latest_release_info()
+        except RuntimeError as exc:
+            return {"ok": False, "error": str(exc)}
+        url = str(latest.get("downloadUrl") or "")
+        if not url.startswith(("https://", "http://")):
+            return {"ok": False, "error": "no-direct-asset",
+                    "data": {"releaseUrl": latest.get("releaseUrl") or RELEASES_PAGE_URL}}
+        asset_name = Path(str(latest.get("assetName") or "CUBE-TO-XMP-update.zip")).name
+        dest_dir = Path.home() / "Downloads"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / asset_name
+        self._update_cancel.clear()
+        state = self._set_update_download(status="downloading", downloaded=0,
+                                          total=int(latest.get("assetSize") or 0),
+                                          path=str(dest), assetName=asset_name, error="")
+        Thread(target=self._run_update_download,
+               args=(url, dest, str(latest.get("checksumUrl") or "")), daemon=True).start()
+        return {"ok": True, "data": state}
+
+    def _run_update_download(self, url, dest, checksum_url):
+        part = dest.with_name(dest.name + ".part")
+        try:
+            def progress(done, total):
+                self._set_update_download(downloaded=done, total=total or self._update_download["total"])
+
+            downloaded = _download_file(url, part, total_hint=self._update_download["total"],
+                                        on_progress=progress, cancel_event=self._update_cancel)
+            if self._update_cancel.is_set():
+                raise InterruptedError("download cancelled")
+            if not _verify_sha256(part, checksum_url):
+                raise RuntimeError("checksum mismatch")
+            part.replace(dest)
+            self._set_update_download(status="done", downloaded=downloaded,
+                                      total=downloaded or self._update_download["total"], error="")
+        except InterruptedError:
+            part.unlink(missing_ok=True)
+            self._set_update_download(status="cancelled", downloaded=0, error="")
+        except Exception as exc:
+            part.unlink(missing_ok=True)
+            self._set_update_download(status="error", error=str(exc))
+
+    def update_download_state(self):
+        with self._lock:
+            return {"ok": True, "data": dict(self._update_download)}
+
+    def cancel_update_download(self):
+        self._update_cancel.set()
+        return self.update_download_state()
+
+    def open_downloaded_update(self):
+        with self._lock:
+            saved = self._update_download.get("path") or ""
+        folder = Path(saved).parent if saved else Path.home() / "Downloads"
+        return self._reply(lambda: open_local_folder(folder) or True)
 
     def open_external_url(self, url):
         def action():

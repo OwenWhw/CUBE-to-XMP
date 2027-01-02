@@ -751,11 +751,16 @@
           <span id="update-new-ver" class="ver-pill ver-new">v3.1.0</span>
         </div>
         <div id="update-notes" class="update-notes"></div>
+        <div id="update-progress-wrap" class="update-progress" hidden>
+          <div class="update-progress-track"><div id="update-progress-bar"></div></div>
+          <div id="update-progress-text"></div>
+        </div>
         <div class="modal-foot update-foot">
           <button id="update-ignore" class="tour-btn-ghost" data-i18n="updateIgnore">忽略此版本</button>
           <div class="update-foot-right">
+            <button id="update-cancel" class="tour-btn-ghost" data-i18n="updateCancel" hidden>取消下载</button>
             <button id="update-later" class="tour-btn-ghost" data-i18n="updateLater">稍后提醒</button>
-            <button id="update-download" class="welcome-primary"><span data-i18n="updateDownload">前往下载</span><span aria-hidden="true">↗</span></button>
+            <button id="update-download" class="welcome-primary"><span id="update-download-label" data-i18n="updateDownload">前往下载</span><span id="update-download-arrow" aria-hidden="true">↗</span></button>
           </div>
         </div>
       </div>

@@ -363,6 +363,11 @@ select:disabled{opacity:.52;cursor:not-allowed;background:#efefec;color:#9a9a94;
 .modal-layer[hidden]{display:none}
 .modal-card{width:min(388px,calc(100vw - 32px));background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:20px 20px 18px;box-shadow:0 24px 64px rgba(0,0,0,.26);transform:translateY(6px) scale(.985);transition:transform .2s cubic-bezier(.22,1,.36,1)}
 .modal-layer.visible .modal-card{transform:none}
+.update-progress{margin-top:14px}
+.update-progress-track{height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+#update-progress-bar{height:100%;width:0%;border-radius:999px;background:var(--forest);transition:width .25s ease}
+#update-progress-text{margin-top:7px;font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+[data-motion="off"] #update-progress-bar{transition:none}
 .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .modal-head h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em}
 .edit-preview-row{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--paper);margin-bottom:6px}

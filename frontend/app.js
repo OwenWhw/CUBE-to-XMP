@@ -118,7 +118,7 @@
       borderGallery:'美术馆',borderCinema:'电影黑边',borderDate:'胶片日期',frameFontScale:'文字大小',accentDotLabel:'标点',toggleLens:'镜头',toggleShadow:'阴影',
       batchConvertLuts:'批量转换多个 CUBE / XMP…',batchConvertToast:'已批量转换 {count} 份 LUT',
       prefExportFmt:'默认导出格式',prefExportFmtHelp:'单张与批量默认',prefQuality:'JPG 画质',prefMaxEdge:'导出尺寸',prefMaxEdgeHelp:'长边上限',edgeOriginal:'原图',prefKeepExif:'保留原图 EXIF',prefKeepExifHelp:'关闭可保护隐私',keepOn:'保留',stripExif:'去除',prefSuffix:'命名后缀',prefSuffixHelp:'导出文件名规则',suffixLut:'_LUT名',suffixNone:'无后缀',prefSignature:'默认摄影师签名',prefSignatureHelp:'相框留空时自动填入',prefSignaturePlaceholder:'例如：Shot by HaoWen',resetLayout:'恢复默认工作区布局',resetLayoutHelp:'重置底栏高度、右侧宽度与画布底色',layoutResetToast:'已恢复默认工作区布局',
-      prefAutoUpdate:'自动检查更新',prefAutoUpdateHelp:'启动时静默检测',checkUpdates:'检查更新',currentVersionFmt:'当前版本 v{ver}',checkingUpdates:'正在检查更新…',upToDateToast:'已是最新版本 (v{ver})',updateAvailableTitle:'发现新版本',updateAvailableToast:'发现新版本 v{ver}',updateViewAction:'查看',updateIgnore:'忽略此版本',updateLater:'稍后提醒',updateDownload:'前往下载',updateIgnoredToast:'已忽略 v{ver}，有更新的版本再提醒',updateFailedToast:'检查更新失败，请稍后重试',
+      prefAutoUpdate:'自动检查更新',prefAutoUpdateHelp:'启动时静默检测',checkUpdates:'检查更新',currentVersionFmt:'当前版本 v{ver}',checkingUpdates:'正在检查更新…',upToDateToast:'已是最新版本 (v{ver})',updateAvailableTitle:'发现新版本',updateAvailableToast:'发现新版本 v{ver}',updateViewAction:'查看',noticeViewAction:'查看详情',updateIgnore:'忽略此版本',updateLater:'稍后提醒',updateDownload:'前往下载',updateDownloading:'正在下载…',updateDownloadReady:'下载完成',updateDownloadFailed:'下载失败，请重试',updateCancel:'取消下载',openFolderAction:'打开文件夹',updateIgnoredToast:'已忽略 v{ver}，有更新的版本再提醒',updateFailedToast:'检查更新失败，请稍后重试',
       frameThickness:'边框厚度',frameRoundness:'画面圆角',frameBgLabel:'底色',autoShort:'自',toggleCamera:'机型',toggleExif:'曝光参数',toggleDate:'日期',customCameraLabel:'拍摄机型（留空自动读 EXIF）',customSpecsLabel:'曝光参数（焦距 / 光圈 / 快门 / ISO）',customCaptionLabel:'胶片字标 / 个人签名',autoExifChip:'自动EXIF',
       autoTagMap:{brighten:'提亮曝光',darken:'压暗过曝',highlights:'恢复高光',shadows:'拉起阴影',contrast:'优化反差',wb_warm:'校正偏冷色温',wb_cool:'校正偏暖色温',vibrance:'提升通透度',tame_sat:'柔和过饱和',balanced:'画面均衡，已轻微润色'},
       autoDoneToast:'智能分析完成：{summary}',
@@ -164,7 +164,7 @@
       borderGallery:'美術館',borderCinema:'電影黑邊',borderDate:'底片日期',frameFontScale:'文字大小',accentDotLabel:'標點',toggleLens:'鏡頭',toggleShadow:'陰影',
       batchConvertLuts:'批次轉換多個 CUBE / XMP…',batchConvertToast:'已批次轉換 {count} 份 LUT',
       prefExportFmt:'預設匯出格式',prefExportFmtHelp:'單張與批次預設',prefQuality:'JPG 畫質',prefMaxEdge:'匯出尺寸',prefMaxEdgeHelp:'長邊上限',edgeOriginal:'原圖',prefKeepExif:'保留原圖 EXIF',prefKeepExifHelp:'關閉可保護隱私',keepOn:'保留',stripExif:'去除',prefSuffix:'命名後綴',prefSuffixHelp:'匯出檔名規則',suffixLut:'_LUT名',suffixNone:'無後綴',prefSignature:'預設攝影師簽名',prefSignatureHelp:'相框留空時自動帶入',prefSignaturePlaceholder:'例如：Shot by HaoWen',resetLayout:'恢復預設工作區配置',resetLayoutHelp:'重設底欄高度、右側寬度與畫布底色',layoutResetToast:'已恢復預設工作區配置',
-      prefAutoUpdate:'自動檢查更新',prefAutoUpdateHelp:'啟動時靜默檢測',checkUpdates:'檢查更新',currentVersionFmt:'目前版本 v{ver}',checkingUpdates:'正在檢查更新…',upToDateToast:'已是最新版本 (v{ver})',updateAvailableTitle:'發現新版本',updateAvailableToast:'發現新版本 v{ver}',updateViewAction:'檢視',updateIgnore:'略過此版本',updateLater:'稍後提醒',updateDownload:'前往下載',updateIgnoredToast:'已略過 v{ver}，有更新版本再提醒',updateFailedToast:'檢查更新失敗，請稍後再試',
+      prefAutoUpdate:'自動檢查更新',prefAutoUpdateHelp:'啟動時靜默檢測',checkUpdates:'檢查更新',currentVersionFmt:'目前版本 v{ver}',checkingUpdates:'正在檢查更新…',upToDateToast:'已是最新版本 (v{ver})',updateAvailableTitle:'發現新版本',updateAvailableToast:'發現新版本 v{ver}',updateViewAction:'檢視',noticeViewAction:'查看詳情',updateIgnore:'略過此版本',updateLater:'稍後提醒',updateDownload:'前往下載',updateDownloading:'正在下載…',updateDownloadReady:'下載完成',updateDownloadFailed:'下載失敗，請重試',updateCancel:'取消下載',openFolderAction:'打開資料夾',updateIgnoredToast:'已略過 v{ver}，有更新版本再提醒',updateFailedToast:'檢查更新失敗，請稍後再試',
       frameThickness:'邊框厚度',frameRoundness:'畫面圓角',frameBgLabel:'底色',autoShort:'自',toggleCamera:'機型',toggleExif:'曝光參數',toggleDate:'日期',customCameraLabel:'拍攝機型（留空自動讀 EXIF）',customSpecsLabel:'曝光參數（焦距 / 光圈 / 快門 / ISO）',customCaptionLabel:'底片字標 / 個人簽名',autoExifChip:'自動EXIF',
       autoTagMap:{brighten:'提亮曝光',darken:'收斂過曝',highlights:'修復亮部',shadows:'拉起陰影',contrast:'強化對比',wb_warm:'校正偏冷色溫',wb_cool:'校正偏暖色溫',vibrance:'提升鮮活度',tame_sat:'柔和過飽和',balanced:'畫面均衡，已微調潤色'},
       autoDoneToast:'智慧分析完成：{summary}',
@@ -210,7 +210,7 @@
       borderGallery:'Gallery',borderCinema:'Cinema',borderDate:'Date stamp',frameFontScale:'Text size',accentDotLabel:'Accent',toggleLens:'Lens',toggleShadow:'Shadow',
       batchConvertLuts:'Batch convert CUBE / XMP…',batchConvertToast:'Batch converted {count} LUT(s)',
       prefExportFmt:'Default format',prefExportFmtHelp:'Single & batch export',prefQuality:'JPEG quality',prefMaxEdge:'Export size',prefMaxEdgeHelp:'Longest edge cap',edgeOriginal:'Original',prefKeepExif:'Keep EXIF data',prefKeepExifHelp:'Turn off for privacy',keepOn:'Keep',stripExif:'Strip',prefSuffix:'Filename suffix',prefSuffixHelp:'Export naming rule',suffixLut:'_LUT',suffixNone:'None',prefSignature:'Default signature',prefSignatureHelp:'Auto-fills blank frame captions',prefSignaturePlaceholder:'e.g. Shot by Photographer',resetLayout:'Reset workspace layout',resetLayoutHelp:'Restore dock height, sidebar width & backdrop',layoutResetToast:'Workspace layout reset',
-      prefAutoUpdate:'Auto-check updates',prefAutoUpdateHelp:'Silent check on launch',checkUpdates:'Check for updates',currentVersionFmt:'Version v{ver}',checkingUpdates:'Checking for updates…',upToDateToast:'You are up to date (v{ver})',updateAvailableTitle:'Update available',updateAvailableToast:'New version v{ver} available',updateViewAction:'View',updateIgnore:'Skip version',updateLater:'Later',updateDownload:'Download',updateIgnoredToast:'Skipped v{ver}',updateFailedToast:'Could not check for updates',
+      prefAutoUpdate:'Auto-check updates',prefAutoUpdateHelp:'Silent check on launch',checkUpdates:'Check for updates',currentVersionFmt:'Version v{ver}',checkingUpdates:'Checking for updates…',upToDateToast:'You are up to date (v{ver})',updateAvailableTitle:'Update available',updateAvailableToast:'New version v{ver} available',updateViewAction:'View',noticeViewAction:'Details',updateIgnore:'Skip version',updateLater:'Later',updateDownload:'Download',updateDownloading:'Downloading…',updateDownloadReady:'Download complete',updateDownloadFailed:'Download failed, please try again',updateCancel:'Cancel download',openFolderAction:'Open folder',updateIgnoredToast:'Skipped v{ver}',updateFailedToast:'Could not check for updates',
       frameThickness:'Frame width',frameRoundness:'Corner radius',frameBgLabel:'Backdrop',autoShort:'A',toggleCamera:'Camera',toggleExif:'Exposure',toggleDate:'Date',customCameraLabel:'Camera model (auto from EXIF)',customSpecsLabel:'Exposure specs (focal / f-stop / shutter / ISO)',customCaptionLabel:'Film stock / signature',autoExifChip:'Auto EXIF',
       autoTagMap:{brighten:'lifted exposure',darken:'tamed brightness',highlights:'recovered highlights',shadows:'opened shadows',contrast:'enhanced contrast',wb_warm:'warmed cool cast',wb_cool:'cooled warm cast',vibrance:'boosted vibrance',tame_sat:'balanced saturation',balanced:'already balanced, subtle polish'},
       autoDoneToast:'Auto graded: {summary}',
@@ -256,7 +256,7 @@
       borderGallery:'ギャラリー',borderCinema:'シネマ',borderDate:'日付印字',frameFontScale:'文字サイズ',accentDotLabel:'アクセント',toggleLens:'レンズ',toggleShadow:'影',
       batchConvertLuts:'複数の CUBE / XMP を一括変換…',batchConvertToast:'{count} 件の LUT を一括変換しました',
       prefExportFmt:'既定の書き出し形式',prefExportFmtHelp:'単枚・一括共通',prefQuality:'JPG 画質',prefMaxEdge:'出力サイズ',prefMaxEdgeHelp:'長辺の上限',edgeOriginal:'原寸',prefKeepExif:'EXIF を保持',prefKeepExifHelp:'プライバシー保護のため削除可',keepOn:'保持',stripExif:'削除',prefSuffix:'ファイル名接尾辞',prefSuffixHelp:'書き出し命名ルール',suffixLut:'_LUT名',suffixNone:'なし',prefSignature:'既定の署名',prefSignatureHelp:'空欄フレームに自動挿入',prefSignaturePlaceholder:'例：Shot by Photographer',resetLayout:'レイアウトを初期化',resetLayoutHelp:'ドック高さ・幅・背景色を戻す',layoutResetToast:'レイアウトを初期化しました',
-      prefAutoUpdate:'自動アップデート確認',prefAutoUpdateHelp:'起動時にバックグラウンドで確認',checkUpdates:'アップデートを確認',currentVersionFmt:'現在のバージョン v{ver}',checkingUpdates:'更新を確認中…',upToDateToast:'最新バージョンです (v{ver})',updateAvailableTitle:'新しいバージョンがあります',updateAvailableToast:'新バージョン v{ver} が利用可能です',updateViewAction:'確認',updateIgnore:'この版を無視',updateLater:'あとで',updateDownload:'ダウンロード',updateIgnoredToast:'v{ver} を無視しました',updateFailedToast:'更新の確認に失敗しました',
+      prefAutoUpdate:'自動アップデート確認',prefAutoUpdateHelp:'起動時にバックグラウンドで確認',checkUpdates:'アップデートを確認',currentVersionFmt:'現在のバージョン v{ver}',checkingUpdates:'更新を確認中…',upToDateToast:'最新バージョンです (v{ver})',updateAvailableTitle:'新しいバージョンがあります',updateAvailableToast:'新バージョン v{ver} が利用可能です',updateViewAction:'確認',noticeViewAction:'詳細を見る',updateIgnore:'この版を無視',updateLater:'あとで',updateDownload:'ダウンロード',updateDownloading:'ダウンロード中…',updateDownloadReady:'ダウンロード完了',updateDownloadFailed:'ダウンロードに失敗しました。もう一度お試しください',updateCancel:'ダウンロードをキャンセル',openFolderAction:'フォルダを開く',updateIgnoredToast:'v{ver} を無視しました',updateFailedToast:'更新の確認に失敗しました',
       frameThickness:'枠の太さ',frameRoundness:'角丸',frameBgLabel:'背景色',autoShort:'自',toggleCamera:'機種',toggleExif:'露出情報',toggleDate:'日付',customCameraLabel:'カメラ機種（空欄で EXIF 自動取得）',customSpecsLabel:'撮影情報（焦点距離 / F値 / SS / ISO）',customCaptionLabel:'フィルム名 / サイン',autoExifChip:'自動EXIF',
       autoTagMap:{brighten:'露出を明るく',darken:'白飛び抑制',highlights:'ハイライト復元',shadows:'シャドウ補正',contrast:'コントラスト最適化',wb_warm:'色温度を暖かく',wb_cool:'色温度を涼しく',vibrance:'自然な彩度アップ',tame_sat:'彩度を落ち着かせ',balanced:'良好な露出を微調整'},
       autoDoneToast:'自動解析完了：{summary}',
@@ -302,7 +302,7 @@
       borderGallery:'갤러리',borderCinema:'시네마',borderDate:'날짜 스탬프',frameFontScale:'글자 크기',accentDotLabel:'포인트',toggleLens:'렌즈',toggleShadow:'그림자',
       batchConvertLuts:'여러 CUBE / XMP 일괄 변환…',batchConvertToast:'LUT {count}개를 일괄 변환했습니다',
       prefExportFmt:'기본 출력 형식',prefExportFmtHelp:'단일 및 일괄 기본값',prefQuality:'JPG 화질',prefMaxEdge:'출력 크기',prefMaxEdgeHelp:'긴 변 제한',edgeOriginal:'원본',prefKeepExif:'EXIF 유지',prefKeepExifHelp:'끄면 개인정보 보호',keepOn:'유지',stripExif:'제거',prefSuffix:'파일명 접미사',prefSuffixHelp:'저장 이름 규칙',suffixLut:'_LUT명',suffixNone:'없음',prefSignature:'기본 사진가 서명',prefSignatureHelp:'프레임 문구 비울 때 자동 입력',prefSignaturePlaceholder:'예: Shot by Photographer',resetLayout:'작업 공간 레이아웃 초기화',resetLayoutHelp:'독 높이, 패널 너비 및 배경색 복원',layoutResetToast:'레이아웃을 초기화했습니다',
-      prefAutoUpdate:'업데이트 자동 확인',prefAutoUpdateHelp:'시작 시 조용히 확인',checkUpdates:'업데이트 확인',currentVersionFmt:'현재 버전 v{ver}',checkingUpdates:'업데이트 확인 중…',upToDateToast:'최신 버전입니다 (v{ver})',updateAvailableTitle:'새 버전이 있습니다',updateAvailableToast:'새 버전 v{ver} 사용 가능',updateViewAction:'보기',updateIgnore:'이 버전 건너뛰기',updateLater:'나중에',updateDownload:'다운로드',updateIgnoredToast:'v{ver} 버전을 건너뛰었습니다',updateFailedToast:'업데이트 확인에 실패했습니다',
+      prefAutoUpdate:'업데이트 자동 확인',prefAutoUpdateHelp:'시작 시 조용히 확인',checkUpdates:'업데이트 확인',currentVersionFmt:'현재 버전 v{ver}',checkingUpdates:'업데이트 확인 중…',upToDateToast:'최신 버전입니다 (v{ver})',updateAvailableTitle:'새 버전이 있습니다',updateAvailableToast:'새 버전 v{ver} 사용 가능',updateViewAction:'보기',noticeViewAction:'자세히 보기',updateIgnore:'이 버전 건너뛰기',updateLater:'나중에',updateDownload:'다운로드',updateDownloading:'다운로드 중…',updateDownloadReady:'다운로드 완료',updateDownloadFailed:'다운로드 실패. 다시 시도해 주세요',updateCancel:'다운로드 취소',openFolderAction:'폴더 열기',updateIgnoredToast:'v{ver} 버전을 건너뛰었습니다',updateFailedToast:'업데이트 확인에 실패했습니다',
       frameThickness:'테두리 두께',frameRoundness:'모서리 둥글기',frameBgLabel:'배경색',autoShort:'자',toggleCamera:'기종',toggleExif:'노출 정보',toggleDate:'날짜',customCameraLabel:'카메라 기종 (비우면 EXIF 자동)',customSpecsLabel:'노출 정보 (초점 / 조리개 / 셔터 / ISO)',customCaptionLabel:'필름 문구 / 서명',autoExifChip:'자동EXIF',
       autoTagMap:{brighten:'노출 밝히기',darken:'과노출 억제',highlights:'하이라이트 복원',shadows:'그림자 복원',contrast:'대비 보정',wb_warm:'따뜻한 색온도 보정',wb_cool:'시원한 색온도 보정',vibrance:'생동감 강화',tame_sat:'채도 안정화',balanced:'균형 잡힌 사진 미세 보정'},
       autoDoneToast:'자동 분석 완료: {summary}',
@@ -3771,6 +3771,8 @@
     $('update-new-ver').textContent = `v${info.latestVersion || ''}`;
     $('update-notes').textContent = info.notes || '';
     $('update-notes').hidden = !info.notes;
+    resetUpdateDownloadUi();
+    syncUpdateDownloadState();
     $('update-layer').hidden = false;
     requestAnimationFrame(() => {
       $('update-layer').classList.add('visible');
@@ -3781,6 +3783,124 @@
   function closeUpdateModal() {
     $('update-layer').classList.remove('visible');
     $('update-layer').hidden = true;
+  }
+
+  let updatePollTimer = 0;
+  let downloadedUpdatePath = '';
+
+  function formatUpdateBytes(n) {
+    const mb = (Number(n) || 0) / 1048576;
+    return mb >= 100 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
+  }
+
+  async function updateApi(method, ...args) {
+    try {
+      const response = await window.pywebview.api[method](...args);
+      return response?.ok ? response.data : null;
+    } catch (_) { return null; }
+  }
+
+  function stopUpdatePolling() {
+    if (updatePollTimer) { clearInterval(updatePollTimer); updatePollTimer = 0; }
+  }
+
+  function resetUpdateDownloadUi() {
+    downloadedUpdatePath = '';
+    stopUpdatePolling();
+    $('update-progress-wrap').hidden = true;
+    $('update-progress-bar').style.width = '0%';
+    $('update-progress-text').textContent = '';
+    $('update-cancel').hidden = true;
+    $('update-ignore').disabled = false;
+    $('update-download').disabled = false;
+    $('update-download-label').textContent = tr('updateDownload');
+    $('update-download-arrow').hidden = false;
+  }
+
+  function renderUpdateDownloadState(st) {
+    if (!st || !st.status || st.status === 'idle') return;
+    const wrap = $('update-progress-wrap');
+    const bar = $('update-progress-bar');
+    const text = $('update-progress-text');
+    const btn = $('update-download');
+    const label = $('update-download-label');
+    if (st.status === 'downloading') {
+      wrap.hidden = false;
+      $('update-cancel').hidden = false;
+      $('update-ignore').disabled = true;
+      btn.disabled = true;
+      label.textContent = tr('updateDownloading');
+      $('update-download-arrow').hidden = true;
+      const pct = st.total ? Math.min(100, Math.round((st.downloaded / st.total) * 100)) : 0;
+      bar.style.width = `${pct}%`;
+      text.textContent = st.total
+        ? `${formatUpdateBytes(st.downloaded)} / ${formatUpdateBytes(st.total)}`
+        : formatUpdateBytes(st.downloaded);
+      return;
+    }
+    stopUpdatePolling();
+    $('update-cancel').hidden = true;
+    $('update-ignore').disabled = false;
+    if (st.status === 'done') {
+      downloadedUpdatePath = st.path || '';
+      wrap.hidden = false;
+      bar.style.width = '100%';
+      text.textContent = tr('updateDownloadReady');
+      btn.disabled = false;
+      label.textContent = tr('openFolderAction');
+      $('update-download-arrow').hidden = true;
+      if ($('update-layer').hidden) {
+        toast(tr('updateDownloadReady'), false, {
+          label: tr('openFolderAction'),
+          onClick: () => updateApi('open_downloaded_update'),
+        });
+      }
+    } else {
+      wrap.hidden = true;
+      btn.disabled = false;
+      label.textContent = tr('updateDownload');
+      $('update-download-arrow').hidden = false;
+      if (st.status === 'error') toast(tr('updateDownloadFailed'), true);
+    }
+  }
+
+  async function pollUpdateDownload() {
+    const st = await updateApi('update_download_state');
+    if (st) renderUpdateDownloadState(st);
+  }
+
+  function startUpdatePolling() {
+    stopUpdatePolling();
+    updatePollTimer = setInterval(pollUpdateDownload, 400);
+  }
+
+  async function syncUpdateDownloadState() {
+    const st = await updateApi('update_download_state');
+    if (!st || st.status === 'idle') return;
+    renderUpdateDownloadState(st);
+    if (st.status === 'downloading') startUpdatePolling();
+  }
+
+  function showNotices(notices) {
+    if (!Array.isArray(notices) || !notices.length) return;
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem('studio_seen_notices') || '[]'); } catch (_) {}
+    if (!Array.isArray(seen)) seen = [];
+    const fresh = notices.filter(n => n && n.id && !seen.includes(n.id));
+    if (!fresh.length) return;
+    const notice = fresh[fresh.length - 1];
+    const ids = notices.map(n => n && n.id).filter(Boolean);
+    try {
+      localStorage.setItem('studio_seen_notices',
+        JSON.stringify(Array.from(new Set([...seen, ...ids])).slice(-20)));
+    } catch (_) {}
+    const text = notice.title && notice.body ? `${notice.title}: ${notice.body}` : (notice.title || notice.body || '');
+    if (!text) return;
+    if (notice.url) {
+      toast(text, false, {label: tr('noticeViewAction'), onClick: () => call('open_external_url', notice.url)});
+    } else {
+      toast(text);
+    }
   }
 
   async function runUpdateCheck(force = false) {
@@ -3813,8 +3933,9 @@
           onClick: () => openUpdateModal(info),
         });
       }
-    } else if (force && !info.offline) {
-      toast(tr('upToDateToast', {ver: info.currentVersion}));
+    } else {
+      if (force && !info.offline) toast(tr('upToDateToast', {ver: info.currentVersion}));
+      showNotices(info.notices);
     }
   }
 
@@ -3822,9 +3943,29 @@
   $('update-close').onclick = closeUpdateModal;
   $('update-later').onclick = closeUpdateModal;
   $('update-layer').onclick = event => { if (event.target === $('update-layer')) closeUpdateModal(); };
-  $('update-download').onclick = () => {
-    if (latestUpdateInfo?.releaseUrl) call('open_external_url', latestUpdateInfo.releaseUrl);
-    closeUpdateModal();
+  $('update-download').onclick = async () => {
+    if (downloadedUpdatePath) {
+      await updateApi('open_downloaded_update');
+      closeUpdateModal();
+      return;
+    }
+    if (!latestUpdateInfo?.downloadUrl) {
+      if (latestUpdateInfo?.releaseUrl) call('open_external_url', latestUpdateInfo.releaseUrl);
+      closeUpdateModal();
+      return;
+    }
+    const started = await updateApi('download_latest_update');
+    if (!started) {
+      if (latestUpdateInfo?.releaseUrl) call('open_external_url', latestUpdateInfo.releaseUrl);
+      closeUpdateModal();
+      return;
+    }
+    renderUpdateDownloadState(started);
+    startUpdatePolling();
+  };
+  $('update-cancel').onclick = async () => {
+    await updateApi('cancel_update_download');
+    pollUpdateDownload();
   };
   $('update-ignore').onclick = async () => {
     if (latestUpdateInfo?.latestVersion) {

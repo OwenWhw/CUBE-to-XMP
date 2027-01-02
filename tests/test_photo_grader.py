@@ -351,7 +351,8 @@ class PhotoGraderTests(unittest.TestCase):
     def test_update_checker_parsing_fallback_offline_and_ignore(self):
         from unittest import mock
         import json
-        from web_studio import APP_VERSION, _parse_version_tuple, fetch_latest_release_info
+        import urllib.error
+        from web_studio import APP_VERSION, _parse_version_tuple, fetch_latest_release_info, fetch_notices
 
         self.assertEqual(APP_VERSION, "3.1.0")
         self.assertGreater(_parse_version_tuple("v3.2.0"), _parse_version_tuple("3.1.0"))
@@ -378,7 +379,7 @@ class PhotoGraderTests(unittest.TestCase):
             "version": "3.2.0",
             "releaseUrl": "https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.2.0",
             "notes": "New features",
-        }):
+        }), mock.patch("web_studio.fetch_notices", return_value=[]):
             res = bridge.check_updates(force=False)
             self.assertTrue(res["ok"])
             self.assertTrue(res["data"]["hasUpdate"])
@@ -391,12 +392,130 @@ class PhotoGraderTests(unittest.TestCase):
             self.assertFalse(res_forced["data"]["ignored"])
 
         # Offline silent mode never errors
-        with mock.patch("web_studio.fetch_latest_release_info", side_effect=RuntimeError("timeout")):
+        with mock.patch("web_studio.fetch_latest_release_info", side_effect=RuntimeError("timeout")), \
+                mock.patch("web_studio.fetch_notices", return_value=[]):
             res_off = bridge.check_updates(force=False)
             self.assertTrue(res_off["ok"])
             self.assertTrue(res_off["data"]["offline"])
             res_off_force = bridge.check_updates(force=True)
             self.assertFalse(res_off_force["ok"])
+
+        # Notices feed: invalid entries dropped, non-http links stripped
+        notice_payload = json.dumps({"notices": [
+            {"id": "bad-link", "title": "Hi", "body": "There", "url": "javascript:alert(1)"},
+            {"title": "No id", "body": "skip me"},
+            {"id": "n1", "title": "T1", "body": "B1", "url": "https://example.com/a"},
+            "not-an-object",
+            {"id": "n2", "title": "", "body": "", "url": ""},
+        ]}).encode("utf-8")
+
+        class FakeNoticeResp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return notice_payload
+
+        with mock.patch("urllib.request.urlopen", return_value=FakeNoticeResp()):
+            notices = fetch_notices(urls=("https://example.com/notices.json",))
+            self.assertEqual([n["id"] for n in notices], ["bad-link", "n1"])
+            self.assertEqual(notices[0]["url"], "")
+            self.assertEqual(notices[1]["url"], "https://example.com/a")
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+            self.assertEqual(fetch_notices(urls=("https://example.com/missing.json",)), [])
+
+        # check_updates payload carries notices alongside the update info
+        sample_notice = {"id": "n1", "title": "T1", "body": "B1", "url": ""}
+        with mock.patch("web_studio.fetch_latest_release_info", return_value={
+            "version": "3.1.0",
+            "releaseUrl": "https://github.com/OwenWhw/CUBE-to-XMP/releases/tag/v3.1.0",
+            "notes": "",
+        }), mock.patch("web_studio.fetch_notices", return_value=[sample_notice]):
+            res = bridge.check_updates(force=False)
+            self.assertEqual(res["data"]["notices"], [sample_notice])
+
+    def test_update_direct_download_pipeline(self):
+        from unittest import mock
+        import sys
+        import time
+        from threading import Event
+        from web_studio import _download_file, _select_release_asset
+
+        assets = [
+            {"name": "CUBE-TO-XMP-v3.2.0-windows-x64.zip", "browser_download_url": "https://example.com/win.zip", "size": 111},
+            {"name": "CUBE-TO-XMP-v3.2.0-macos-arm64.zip", "browser_download_url": "https://example.com/mac-arm.zip", "size": 222},
+            {"name": "CUBE-TO-XMP-v3.2.0-macos-x64.zip", "browser_download_url": "https://example.com/mac-x64.zip", "size": 333},
+            {"name": "CUBE-TO-XMP-v3.2.0-linux-x64.zip", "browser_download_url": "https://example.com/linux.zip", "size": 444},
+            {"name": "CUBE-TO-XMP-v3.2.0-windows-x64.zip.sha256", "browser_download_url": "https://example.com/win.zip.sha256", "size": 90},
+        ]
+        with mock.patch("web_studio.platform.machine", return_value="arm64"), \
+                mock.patch.object(sys, "platform", "darwin"):
+            picked = _select_release_asset(assets, "3.2.0")
+            self.assertEqual(picked["name"], "CUBE-TO-XMP-v3.2.0-macos-arm64.zip")
+        with mock.patch("web_studio._release_asset_suffix", return_value="windows-x64"):
+            picked = _select_release_asset(assets, "3.2.0")
+            self.assertEqual(picked["size"], 111)
+            checksum = _select_release_asset(assets, "3.2.0", ext=".zip.sha256")
+            self.assertEqual(checksum["url"], "https://example.com/win.zip.sha256")
+        self.assertIsNone(_select_release_asset([], "3.2.0"))
+        self.assertIsNone(_select_release_asset(None, "3.2.0"))
+
+        class FakeDownloadResp:
+            headers = {"Content-Length": "8"}
+
+            def __init__(self):
+                self._buf = b"abcdefgh"
+                self._pos = 0
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n=-1):
+                chunk = self._buf[self._pos:self._pos + n]
+                self._pos += len(chunk)
+                return chunk
+
+        dest = self.tmp / "asset.zip"
+        seen = []
+        with mock.patch("urllib.request.urlopen", return_value=FakeDownloadResp()):
+            total = _download_file("https://example.com/a.zip", dest,
+                                   on_progress=lambda d, t: seen.append((d, t)))
+        self.assertEqual(total, 8)
+        self.assertEqual(dest.read_bytes(), b"abcdefgh")
+        self.assertEqual(seen[-1], (8, 8))
+
+        cancel = Event()
+        cancel.set()
+        with mock.patch("urllib.request.urlopen", return_value=FakeDownloadResp()):
+            with self.assertRaises(InterruptedError):
+                _download_file("https://example.com/a.zip", self.tmp / "no.zip", cancel_event=cancel)
+
+        bridge = StudioBridge(ROOT, self.tmp / "library2")
+        fake_home = self.tmp / "home"
+        with mock.patch("web_studio.fetch_latest_release_info", return_value={
+                "version": "3.2.0",
+                "releaseUrl": "https://example.com/releases",
+                "notes": "",
+                "downloadUrl": "https://example.com/CUBE-TO-XMP-v3.2.0-windows-x64.zip",
+                "assetName": "CUBE-TO-XMP-v3.2.0-windows-x64.zip",
+                "assetSize": 8,
+                "checksumUrl": ""}), \
+             mock.patch("urllib.request.urlopen", return_value=FakeDownloadResp()), \
+             mock.patch.object(Path, "home", return_value=fake_home):
+            started = bridge.download_latest_update()
+            self.assertTrue(started["ok"])
+            state = {}
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                state = bridge.update_download_state()["data"]
+                if state["status"] in ("done", "error", "cancelled"):
+                    break
+                time.sleep(0.05)
+            self.assertEqual(state["status"], "done")
+            saved = fake_home / "Downloads" / "CUBE-TO-XMP-v3.2.0-windows-x64.zip"
+            self.assertEqual(saved.read_bytes(), b"abcdefgh")
+            self.assertFalse(Path(str(saved) + ".part").exists())
 
     def test_perspective_straighten_stretch_and_custom_crop(self):
         # Solid bright image to verify zero black borders after perspective & straighten
